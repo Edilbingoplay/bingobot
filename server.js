@@ -205,7 +205,8 @@ setInterval(async () => {
         const calledSet = new Set(room.calledNumbers);
             const realWinners = Array.of();
           for (const [cid, info] of room.lockedCartelas.entries()) {
-            if (!String(info.userId).startsWith('bot_')) {
+if (true) {
+
               const grid = getBotCartelaGrid(cid);
               const winIndices = checkBotWin(grid, calledSet);
               if (winIndices) {
@@ -226,7 +227,8 @@ setInterval(async () => {
                 winIndices: rw.winIndices
               };
               room.winners.push(wObj);
-              if (rw.info.userId && rw.info.userId !== 'guest') {
+              if (rw.info.userId && rw.info.userId !== 'guest' && !String(rw.info.userId).startsWith('bot_')) {
+
                 const wallet = await getWallet(rw.info.userId);
                 wallet.balance += share;
                 await wallet.save();
