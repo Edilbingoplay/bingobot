@@ -774,7 +774,34 @@ app.post('/webhook', async (req, res) => {
           }
         );
  
-  
+        } else if (text === '/stats' && uidStr === String(ADMIN_ID)) {
+        const allUsers = await Wallet.find({});
+        const totalUsers = allUsers.length;
+        const totalBalance = allUsers.reduce((sum, u) => sum + (Number(u.balance) || 0), 0);
+        await sendTgMessage(
+          chatId,
+          '📊 *የአድሚን ሪፖርት (Admin Stats)*\n\n' +
+          '👥 ጠቅላላ ተጫዋቾች: *' + totalUsers + '*\n' +
+          '💰 የሁሉም ተጫዋቾች ቀሪ ሂሳብ: *' + totalBalance + ' ብር*'
+        );
+
+      } else if (text.startsWith('/broadcast ') && uidStr === String(ADMIN_ID)) {
+        const broadcastMsg = text.slice(11).trim();
+        if (broadcastMsg) {
+          const allUsers = await Wallet.find({});
+          let sentCount = 0;
+          await sendTgMessage(chatId, '⏳ መልእክቱ ለ ' + allUsers.length + ' ተጫዋቾች እየተላከ ነው...');
+          for (const u of allUsers) {
+            if (u.userId && !String(u.userId).startsWith('bot_')) {
+              try {
+                await sendTgMessage(u.userId, '📢 *ማስታወቂያ*\n\n' + broadcastMsg);
+                sentCount++;
+              } catch (e) {}
+            }
+          }
+          await sendTgMessage(chatId, '✅ መልእክቱ በተሳካ ሁኔታ ለ *' + sentCount + '* ተጫዋቾች ተልኳል!');
+        }
+
 
   
   } else if (text === '/withdrawal' || text === '💸 ገንዘብ አውጣ') {
