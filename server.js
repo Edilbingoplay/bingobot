@@ -170,7 +170,8 @@ async function startCentralGame() {
   validPot += botCount * room.stake;
 
   room.phase = 'PLAYING';
-  room.pot = Math.floor(validPot * 0.8);
+  room.pot = Number((validPot * 0.85).toFixed(2));
+
   room.calledNumbers = [];
   room.winner = null;
   room.winners = [];
