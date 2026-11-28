@@ -833,6 +833,16 @@ app.post('/webhook', async (req, res) => {
       await sendTgMessage(chatId, '⚠️ በአንድ ጊዜ ማስገባት የሚቻለው *ዝቅተኛ 50 ብር* እና *ከፍተኛ 500 ብር* ብቻ ነው! እባክዎ ትክክለኛ መጠን ይላኩ።');
       return res.sendStatus(200);
     }
+        const txMatch = text.match(/(?:transaction\s*(?:id|no|number)|ቁጥር|መለያ)[\s:.-]*([A-Z0-9]{6,20})/i) || text.match(/\b(?:FT|TX|TB|B)[A-Z0-9]{6,18}\b/i) || text.match(/\b[A-Z0-9]{10,16}\b/);
+        if (txMatch) {
+          const txId = (txMatch[1] || txMatch[0]).toUpperCase();
+          if (!global.usedTxIds) global.usedTxIds = new Set();
+          if (global.usedTxIds.has(txId)) {
+            await sendTgMessage(chatId, '❌ *ይህ የክፍያ መልእክት (Transaction ID: ' + txId + ') ቀድሞ ጥቅም ላይ ውሏል!*\n\nእባክዎ አዲስ የክፍያ መልእክት ብቻ ይላኩ::');
+            return res.sendStatus(200);
+          }
+          global.usedTxIds.add(txId);
+        }
 
           pendingDeposits.add(uidStr);
       const info = text || 'የደረሰኝ ፎቶ ተልኳል';
