@@ -574,6 +574,23 @@ app.post('/webhook', async (req, res) => {
       }
     } catch (e) {}
   }
+    if (text === '/sleep' && chatId === ADMIN_ID) {
+      await Wallet.updateOne({ userId: 'SYSTEM_SLEEP' }, { $set: { userName: 'ON' } }, { upsert: true });
+      await sendTgMessage(chatId, '😴 *ቦቱ ለእረፍት ተዘግቷል (Sleep Mode ON)*\n\nሰርቨር ቢጠፋም እንኳ እርስዎ */open* እስካላሉ ድረስ ተዘግቶ ይቆያል።');
+      return res.sendStatus(200);
+    }
+    if (text === '/open' && chatId === ADMIN_ID) {
+      await Wallet.updateOne({ userId: 'SYSTEM_SLEEP' }, { $set: { userName: 'OFF' } }, { upsert: true });
+      await sendTgMessage(chatId, '✅ *ቦቱ ተከፍቷል (Sleep Mode OFF)*\n\nተጫዋቾች አሁን መጠቀም ይችላሉ!');
+      return res.sendStatus(200);
+    }
+    if (String(chatId) !== String(ADMIN_ID)) {
+      const sleepDoc = await Wallet.findOne({ userId: 'SYSTEM_SLEEP' });
+      if (sleepDoc && sleepDoc.userName === 'ON') {
+        await sendTgMessage(chatId, '😴 *ሰላም ውድ የ Edil Bingos ተጫዋቾች!*\n\nቦታችን ለጥቂት ሰዓታት ለእረፍት ተዘግቷል። ጠዋት ተመልሰን እንገናኛለን! 🙏');
+        return res.sendStatus(200);
+      }
+    }
 
   if (text === '❌ ሰርዝ (Cancel)') {
     userStates.delete(uidStr);
