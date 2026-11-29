@@ -256,7 +256,7 @@ if (true) {
             }
             room.winner = room.winners.at(0);
             room.phase = 'FINISHED';
-            room.timer = 7;
+            room.timer = 12;
           } else {
             for (const [cid, info] of room.lockedCartelas.entries()) {
               if (String(info.userId).startsWith('bot_') && room.calledNumbers.length >= 42 && Math.random() < 0.08) {
