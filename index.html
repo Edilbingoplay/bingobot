@@ -434,7 +434,8 @@ if (cols && winner.winIndices) {
               const idx = r * 5 + c;
               const cell = document.createElement('div');
               cell.className = 'w-cell' + (winner.winIndices.includes(idx) ? ' win-line' : '');
-              cell.innerText = cols.at(c).at(r);
+    cell.innerText = Array.isArray(cols[c]) ? cols[c][r] : cols[idx];
+      
               wGrid.appendChild(cell);
             }
           }
