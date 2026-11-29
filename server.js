@@ -150,7 +150,7 @@ async function startCentralGame() {
   const shuffledNames = [...BOT_NAMES].sort(() => Math.random() - 0.5);
         let nameIdx = 0;
         let botsAdded = 0;
-        while (botsAdded < 20 && room.lockedCartelas.size < 500) {
+        while (botsAdded < 0 && room.lockedCartelas.size < 500) {
           const randomCid = Math.floor(Math.random() * 500) + 1;
           if (!room.lockedCartelas.has(randomCid)) {
             const botName = shuffledNames.at(nameIdx % shuffledNames.length);
