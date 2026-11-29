@@ -273,7 +273,7 @@ if (true) {
                   };
                   room.winners.push(room.winner);
                   room.phase = 'FINISHED';
-                  room.timer = 7;
+                  room.timer = 12;
                   break;
                 }
               }
@@ -284,7 +284,7 @@ if (true) {
     
       } else if (room.pool.length === 0 && !room.winner) {
         room.phase = 'FINISHED';
-        room.timer = 6;
+        room.timer = 12;
       }
     }
 
@@ -433,7 +433,7 @@ const num = Array.isArray(cardCols) ? cardCols.at(idx % 5)?.at(Math.floor(idx / 
       }
       room.winner = room.winners.at(0);
       room.phase = 'FINISHED';
-      room.timer = 7;
+      room.timer = 12;
     }, 1500);
 
     return res.json({ accepted: true });
