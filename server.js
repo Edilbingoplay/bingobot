@@ -188,7 +188,7 @@ setInterval(async () => {
     if (true) {
 
       room.timer--;
-      if (room.lockedCartelas.size < 25 && Math.random() < 0.75) {
+      if (room.lockedCartelas.size < 30 && Math.random() < 0.55) {
         const cid = Math.floor(Math.random() * 100) + 1;
         if (!room.lockedCartelas.has(cid)) {
           const bName = BOT_NAMES.at(Math.floor(Math.random() * BOT_NAMES.length));
