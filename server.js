@@ -738,11 +738,13 @@ app.post('/webhook', async (req, res) => {
     };
     await sendTgMessage(
       chatId,
-      `💳 *ገንዘብ ለማስገባት (Deposit)*\n` +
-      `📌 ዝቅተኛ: *50 ብር* | ከፍተኛ: *500 ብር*\n\n` +
-      `📱 *በቴሌብር (Telebirr):* \`${TELEBIRR_NUMBER}\`\n` +
-      `*(ቁጥሩን ሲነኩት በቀጥታ Copy ይሆናል)*\n\n` +
-      `ገንዘቡን ካስገቡ በኋላ *የላኩትን የብር መጠን (ከ50-500 ብር) እና Transaction ID* እዚህ ይላኩ፦`+
+                `💳 *ገንዘብ ለማስገባት (Deposit)*\n` +
+          `📌 ዝቅተኛ፦ *50 ብር*\n\n` +
+          `📱 *በቴሌብር (Telebirr):* \`${TELEBIRR_NUMBER}\`\n` +
+          `👤 *የአካውንት ስም:* *Lilay*\n` +
+          `*(ቁጥሩን ሲነኩት በቀጥታ Copy ይሆናል)*\n\n` +
+          `📩 *ገንዘቡን ካስገቡ በኋላ ከቴሌብር የሚደርስዎትን የማረጋገጫ ቴክስት (SMS) ሙሉ በሙሉ ኮፒ (Copy) አድርገው እዚህ ይላኩልን፦*` +
+
               `\n\n⚠️ የሚያጋጥምዎት የክፍያ ችግር ካለ በዚህ @EdilBingosSupport የእርዳታ አገልግሎት አካውንት በኩል ማውራት ይችላሉ!`,
 
       depositMarkup
