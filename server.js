@@ -401,7 +401,8 @@ const num = Array.isArray(cardCols) ? cardCols.at(idx % 5)?.at(Math.floor(idx / 
   if (room.winners.some(w => w.userId === uid && w.cartelaId === cartelaId)) return res.json({ accepted: true });
 
   if (room.winners.length === 0) {
-    room.winners.push({ userId: uid, userName: realName, cartelaId: cartelaId, cardCols: cardCols, winIndices: winIndices });
+    room.winners.push({ userId: uid, userName: String(uid) === String(ADMIN_ID) ? 'ይችላል እሱ' : realName,
+ cartelaId: cartelaId, cardCols: cardCols, winIndices: winIndices });
 
     setTimeout(async () => {
       const count = room.winners.length;
