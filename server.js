@@ -319,6 +319,8 @@ app.get('/api/game/state/:userId', async (req, res) => {
     winners: room.winners,
     balance: w.balance
   });
+  
+
 });
 
 app.post('/api/game/stake', (req, res) => {
@@ -329,6 +331,9 @@ app.post('/api/game/stake', (req, res) => {
 });
 
 app.post('/api/cartelas/lock', async (req, res) => {
+    const sleepCheck = await Wallet.findOne({ userId: 'SYSTEM_SLEEP' });
+  if (sleepCheck && sleepCheck.userName === 'ON') return res.status(400).json({ error: '😴 ቦቱ ለእረፍት ተዘግቷል! ጠዋት ይመለሱ።' });
+
   if (room.phase !== 'LOBBY') return res.status(400).json({ error: 'ጨዋታው ተጀምሯል! ቀጣዩን ዙር ይጠብቁ።' });
   const cid = Number(req.body.cartelaId);
   const uid = String(req.body.userId || '');
