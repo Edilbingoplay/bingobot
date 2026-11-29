@@ -115,10 +115,12 @@ function checkBotWin(grid, calledSet) {
     Array.of(0, 5, 10, 15, 20), Array.of(1, 6, 11, 16, 21), Array.of(2, 7, 12, 17, 22), Array.of(3, 8, 13, 18, 23), Array.of(4, 9, 14, 19, 24),
     Array.of(0, 6, 12, 18, 24), Array.of(4, 8, 12, 16, 20)
   );
-  for (const line of lines) {
-    if (line.every(idx => idx === 12 || calledSet.has(grid.at(idx)))) return line;
+  const wonLines = lines.filter(line => line.every(idx => idx === 12 || calledSet.has(grid.at(idx))));
+  if (wonLines.length >= 2) {
+    return Array.from(new Set(wonLines.flat()));
   }
   return null;
+
 }
 
 async function startCentralGame() {
