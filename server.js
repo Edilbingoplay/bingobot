@@ -698,7 +698,8 @@ app.post('/webhook', async (req, res) => {
       await sendTgMessage(chatId, '✅ *ቦቱ ተከፍቷል (Sleep Mode OFF)*\n\nተጫዋቾች አሁን መጠቀም ይችላሉ!');
       return res.sendStatus(200);
     }
-    if (chatId !== ADMIN_ID) {
+    if (String(chatId) !== String(ADMIN_ID)) {
+
       const sleepDoc = await Wallet.findOne({ userId: 'SYSTEM_SLEEP' });
       if (sleepDoc && sleepDoc.userName === 'ON') {
         await sendTgMessage(chatId, '😴 *ሰላም ውድ የ Edil Bingos ተጫዋቾች!*\n\nቦታችን ለጥቂት ሰዓታት ለእረፍት ተዘግቷል። ጠዋት ተመልሰን እንገናኛለን! 🙏');
