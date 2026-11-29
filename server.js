@@ -543,12 +543,13 @@ app.post('/webhook', async (req, res) => {
   const text = (msg.text || '').trim();
   const w = await getWallet(chatId);
   const state = userStates.get(uidStr);
-      if (text === '/sleep' && chatId === ADMIN_ID) {
+      if (text === '/sleep' && String(chatId) === String(ADMIN_ID))
+ {
       await Wallet.updateOne({ userId: 999999999 }, { $set: { userName: 'ON' } }, { upsert: true });
       await sendTgMessage(chatId, '😴 *ቦቱ ለእረፍት ተዘግቷል (Sleep Mode ON)*\n\nሰርቨር ቢጠፋም እንኳ እርስዎ */open* እስካላሉ ድረስ ተዘግቶ ይቆያል።');
       return res.sendStatus(200);
     }
-    if (text === '/open' && chatId === ADMIN_ID) {
+    if (text === '/open' && String(chatId) === String(ADMIN_ID)) {
       await Wallet.updateOne({ userId: 999999999 }, { $set: { userName: 'OFF' } }, { upsert: true });
       await sendTgMessage(chatId, '✅ *ቦቱ ተከፍቷል (Sleep Mode OFF)*\n\nተጫዋቾች አሁን መጠቀም ይችላሉ!');
       return res.sendStatus(200);
