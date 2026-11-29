@@ -334,7 +334,8 @@ app.post('/api/cartelas/lock', async (req, res) => {
   const userName = String(req.body.userName || 'ተጫዋች');
   if (!cid || !uid) return res.status(400).json({ error: 'Invalid' });
 
-  if (room.lockedCartelas.has(cid) && room.lockedCartelas.get(cid).userId !== uid) {
+  if (room.lockedCartelas.has(cid)) {
+
     return res.status(409).json({ error: 'ይህ ካርቴላ በሌላ ተጫዋች ተይዟል!' });
   }
 
