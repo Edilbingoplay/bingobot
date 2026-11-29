@@ -303,7 +303,8 @@ app.get('/api/game/state/:userId', async (req, res) => {
   for (const [cid, info] of room.lockedCartelas.entries()) {
     if (info.userId === uid) myCartelas.push(cid);
   }
-  const playersCount = new Set(Array.from(room.lockedCartelas.values()).map(v => v.userId)).size;
+  const playersCount = room.lockedCartelas.size;
+
 
   res.json({
     phase: room.phase,
