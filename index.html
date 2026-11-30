@@ -442,8 +442,8 @@ if (cols && winner.winIndices) {
               const cell = document.createElement('div');
               cell.className = 'w-cell' + (winner.winIndices.includes(idx) ? ' win-line' : '');
     cell.innerText = winner.cardCols ? cols[c][r] : (Array.isArray(cols[r]) ? cols[r][c] : cols[idx]);
-    const lastBallNum = (document.getElementById('lastCallBadge')?.innerText || '').replace(/\D/g, '');
-  if (lastBallNum && winner.winIndices.includes(idx) && String(cell.innerText).trim() === lastBallNum) cell.classList.add('last-win');
+  if (winner.winIndices && winner.winIndices[winner.winIndices.length - 1] === idx) cell.classList.add('last-win');
+
 
   
 
