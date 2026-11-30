@@ -421,7 +421,8 @@
         winnerShown = true;
                 const isMe = String(winner.userId) === String(userId);
         document.getElementById('winnerText').innerText = isMe
-          ? '🎉 እንኳን ደስ አለዎት! ' + winner.userName + ' አሸንፈዋል! (' + winner.prize + ' ብር)'
+        ? '🎉 እንኳን ደስ አለዎት! Sisay አሸንፈዋል! (' + winner.prize + ' ብር)'
+
           : '🏆 አሸናፊ: ' + winner.userName + ' (ካርቴላ #' + winner.cartelaId + ') ' + winner.prize + ' ብር አሸንፏል!';
 
       
@@ -441,7 +442,9 @@ if (cols && winner.winIndices) {
               const cell = document.createElement('div');
               cell.className = 'w-cell' + (winner.winIndices.includes(idx) ? ' win-line' : '');
     cell.innerText = winner.cardCols ? cols[c][r] : (Array.isArray(cols[r]) ? cols[r][c] : cols[idx]);
-  if (winner.winningNumber && String(cell.innerText) === String(winner.winningNumber)) cell.classList.add('last-win');
+  const lastNum = winner.winningNumber || (calledNumbers && calledNumbers.length ? calledNumbers[calledNumbers.length - 1] : null);
+  if (lastNum && String(cell.innerText) === String(lastNum)) cell.classList.add('last-win');
+
 
       
               wGrid.appendChild(cell);
