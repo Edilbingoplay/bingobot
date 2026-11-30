@@ -405,7 +405,8 @@ const num = Array.isArray(cardCols) ? cardCols.at(idx % 5)?.at(Math.floor(idx / 
 
   if (room.winners.length === 0) {
     room.winners.push({ userId: uid, userName: String(uid) === String(ADMIN_ID) ? 'Sisay' : realName,
- cartelaId: cartelaId, cardCols: cardCols, winIndices: winIndices });
+ cartelaId: cartelaId,winningNumber: room.calledNumbers[room.calledNumbers.length - 1],
+ cardCols: cardCols, winIndices: winIndices });
 
     setTimeout(async () => {
       const count = room.winners.length;
