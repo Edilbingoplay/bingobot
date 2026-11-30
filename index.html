@@ -86,6 +86,8 @@
     .w-head { background: #f97316; color: #fff; font-weight: bold; font-size: 15px; padding: 6px 0; }
     .w-cell { background: #374151; color: #fff; font-size: 16px; font-weight: bold; padding: 9px 0; }
     .w-cell.win-line { background: #16a34a; color: #fff; border: 2px solid #facc15; box-shadow: 0 0 10px #22c55e; transform: scale(1.05); }
+  @keyframes winBlink { 0%, 100% { background: #dc2626; transform: scale(1.12); box-shadow: 0 0 14px #facc15; } 50% { background: #f59e0b; transform: scale(1.0); box-shadow: 0 0 4px #dc2626; } }
+  .w-cell.last-win { animation: winBlink 0.6s infinite; border: 2px solid #ffffff; z-index: 2; }
 
       .redirect-txt { font-size: 14px; font-weight: 900; color: #111827; margin-top: 8px; }
 
@@ -439,6 +441,7 @@ if (cols && winner.winIndices) {
               const cell = document.createElement('div');
               cell.className = 'w-cell' + (winner.winIndices.includes(idx) ? ' win-line' : '');
     cell.innerText = winner.cardCols ? cols[c][r] : (Array.isArray(cols[r]) ? cols[r][c] : cols[idx]);
+  if (winner.winningNumber && String(cell.innerText) === String(winner.winningNumber)) cell.classList.add('last-win');
 
       
               wGrid.appendChild(cell);
