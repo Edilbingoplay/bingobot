@@ -48,19 +48,20 @@
     .c-ball.selected { background: #22c55e; color: #fff; border-color: #fff; transform: scale(1.08); }
 
     #gameScreen { display: none; }
-    .game-layout { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 8px; align-items: start; }
+      .game-layout { display: grid; grid-template-columns: 0.50fr 1.50fr; gap: 5px; align-items: start; }
+
     .board-75 { background: #1a1f2e; padding: 5px; border-radius: 10px; }
     .b-headers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-bottom: 4px; }
     .b-head { aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 10px; color: #fff; }
     .bg-b { background: #d97706; } .bg-i { background: #16a34a; } .bg-n { background: #2563eb; } .bg-g { background: #dc2626; } .bg-o { background: #9333ea; }
     .b-nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
-    .b-cell { aspect-ratio: 1; border-radius: 50%; background: #2d3448; color: #9ca3af; font-size: 9px; display: flex; align-items: center; justify-content: center; }
+    .b-cell { aspect-ratio: 1; border-radius: 50%; background: #2d3448; color: #9ca3af; font-size: 8px; display: flex; align-items: center; justify-content: center; }
     .b-cell.called { background: #f59e0b; color: #111827; font-weight: bold; }
 
     .right-panel { display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .caller-circle { width: 74px; height: 74px; border-radius: 50%; background: #3b3528; border: 3px solid #f59e0b; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: bold; color: #f59e0b; box-shadow: 0 0 12px rgba(245,158,11,0.3); }
 
-    .cards-container { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .cards-container { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px; }
     .cards-container.single { grid-template-columns: 1fr; max-width: 190px; }
     .player-card { width: 100%; background: #1f2436; padding: 5px; border-radius: 8px; border: 1px solid #2c334a; }
     .card-header-row { display: flex; justify-content: space-between; align-items: center; font-size: 10px; margin-bottom: 3px; font-weight: bold; }
