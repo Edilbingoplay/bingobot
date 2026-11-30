@@ -269,6 +269,7 @@ if (true) {
                   room.winner = {
                     userId: info.userId,
                     userName: String(info.userId) === String(ADMIN_ID) ? 'Sisay' : info.userName,
+          winningNumber: room.calledNumbers[room.calledNumbers.length - 1],
 
                     cartelaId: cid,
                     prize: room.pot,
