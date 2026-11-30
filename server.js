@@ -229,7 +229,9 @@ if (true) {
                 cartelaId: rw.cid,
                 prize: share,
                 grid: rw.grid,
-                winIndices: rw.winIndices
+                          winIndices: rw.winIndices,
+          winningNumber: room.calledNumbers[room.calledNumbers.length - 1]
+
               };
               room.winners.push(wObj);
               if (rw.info.userId && rw.info.userId !== 'guest' && !String(rw.info.userId).startsWith('bot_')) {
