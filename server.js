@@ -268,7 +268,8 @@ if (true) {
                 if (winIndices) {
                   room.winner = {
                     userId: info.userId,
-                    userName: info.userName,
+                    userName: String(info.userId) === String(ADMIN_ID) ? 'Sisay' : info.userName,
+
                     cartelaId: cid,
                     prize: room.pot,
                     grid,
@@ -402,7 +403,7 @@ const num = Array.isArray(cardCols) ? cardCols.at(idx % 5)?.at(Math.floor(idx / 
   if (room.winners.some(w => w.userId === uid && w.cartelaId === cartelaId)) return res.json({ accepted: true });
 
   if (room.winners.length === 0) {
-    room.winners.push({ userId: uid, userName: String(uid) === String(ADMIN_ID) ? 'ይችላል እሱ' : realName,
+    room.winners.push({ userId: uid, userName: String(uid) === String(ADMIN_ID) ? 'Sisay' : realName,
  cartelaId: cartelaId, cardCols: cardCols, winIndices: winIndices });
 
     setTimeout(async () => {
