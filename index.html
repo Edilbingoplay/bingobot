@@ -422,7 +422,8 @@
         winnerShown = true;
                 const isMe = String(winner.userId) === String(userId);
         document.getElementById('winnerText').innerText = isMe
-        ? '🎉 እንኳን ደስ አለዎት! Sisay አሸንፈዋል! (' + winner.prize + ' ብር)'
+          ? '🎉 እንኳን ደስ አለዎት! ' + (String(winner.userName).includes('EdilBingosSupport') ? 'Sisay' : winner.userName) + ' አሸንፈዋል! (' + winner.prize + ' ብር)'
+
 
           : '🏆 አሸናፊ: ' + winner.userName + ' (ካርቴላ #' + winner.cartelaId + ') ' + winner.prize + ' ብር አሸንፏል!';
 
