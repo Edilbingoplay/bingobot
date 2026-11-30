@@ -262,7 +262,8 @@ if (true) {
             room.timer = 12;
           } else {
             for (const [cid, info] of room.lockedCartelas.entries()) {
-              if (String(info.userId).startsWith('bot_') && room.calledNumbers.length >= 42 && Math.random() < 0.08) {
+              if (String(info.userId).startsWith('bot_')) {
+
                 const grid = getBotCartelaGrid(cid);
                 const winIndices = checkBotWin(grid, calledSet);
                 if (winIndices) {
