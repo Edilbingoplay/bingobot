@@ -989,21 +989,45 @@ await sendTgMessage(
       await sendTgMessage(chatId, '⚠️ እባክዎ ትክክለኛ ባለ 10 አሃዝ የኢትዮጵያ ስልክ ቁጥር ይጻፉ (በ `09` ወይም `07` የሚጀምር)።');
       return res.sendStatus(200);
     }
+      const amt = Number(pendingWithdrawAmount.get(uidStr) || 0);
+      if (amt < 50 || amt > w.balance) {
+        userStates.delete(uidStr);
+        pendingWithdrawAmount.delete(uidStr);
+        await sendTgMessage(chatId, '⚠️ የዋሌት ሒሳብዎ ስለተቀየረ እባክዎ እንደገና ይሞክሩ።', mainKeyboard);
+        return res.sendStatus(200);
+      }
 
-    const amt = Number(pendingWithdrawAmount.get(uidStr) || 0);
-    if (amt < 50 || amt > w.balance) {
-      userStates.delete(uidStr);
+      pendingWithdrawAmount.set(uidStr, amt + '|' + phone);
+      userStates.set(uidStr, 'WAITING_WITHDRAW_NAME');
+      await sendTgMessage(
+        chatId,
+        `👤 *${amt} ብር* የሚላክለትን **የቴሌብር አካውንት ሙሉ ስም** ይጻፉ፦`,
+        cancelKeyboard
+      );
+    } else if (state === 'WAITING_WITHDRAW_NAME') {
+      const accountName = text.trim();
+      if (accountName.length < 3) {
+        await sendTgMessage(chatId, '⚠️ እባክዎ ትክክለኛ የቴሌብር አካውንት ሙሉ ስም ይጻፉ፦');
+        return res.sendStatus(200);
+      }
+
+      const savedData = String(pendingWithdrawAmount.get(uidStr) || '').split('|');
+      const amt = Number(savedData.at(0) || 0);
+      const phone = savedData.at(1) || '';
+
+      if (amt < 50 || amt > w.balance || !phone) {
+        userStates.delete(uidStr);
+        pendingWithdrawAmount.delete(uidStr);
+        await sendTgMessage(chatId, '⚠️ የዋሌት ሒሳብዎ ስለተቀየረ እባክዎ እንደገና ይሞክሩ።', mainKeyboard);
+        return res.sendStatus(200);
+      }
+
+      w.balance -= amt;
+      await w.save();
       pendingWithdrawAmount.delete(uidStr);
-      await sendTgMessage(chatId, '⚠️ የዋሌት ሒሳብዎ ስለተቀየረ እባክዎ እንደገና ይሞክሩ።', mainKeyboard);
-      return res.sendStatus(200);
-    }
+      userStates.delete(uidStr);
 
-    w.balance -= amt;
-    await w.save();
-    pendingWithdrawAmount.delete(uidStr);
-    userStates.delete(uidStr);
-
-          const wdButtons = {
+      const wdButtons = {
         inline_keyboard: [[
           { text: `✅ ተከፍሏል (${amt} ብር)`, callback_data: `app_wd_${chatId}_${amt}` },
           { text: '❌ ሰርዝ (ብሩን መልስ)', callback_data: `rej_wd_${chatId}_${amt}` }
@@ -1011,19 +1035,22 @@ await sendTgMessage(
       };
       await sendTgMessage(
         ADMIN_ID,
-        `💸 *የገንዘብ ማውጣት ጥያቄ (Withdrawal)!*\n` +
+        `💸 *የገንዘብ ማውጣት ጥያቄ (Withdrawal)!*\n\n` +
         `👤 ተጫዋች: ${userName} (ID: \`${chatId}\`)\n` +
         `💵 የሚላክ መጠን: *${amt} ብር*\n` +
         `📱 የቴሌብር ስልክ: \`${phone}\`\n` +
+        `🏷️ የቴሌብር ስም: *${accountName}*\n` +
         `💰 የቀረው ዋሌት ሒሳብ: *${w.balance} ብር*`,
         wdButtons
       );
 
-    await sendTgMessage(
-      chatId,
-      `✅ *${amt} ብር* ወደ ቴሌብር ቁጥር \`${phone}\` እንዲላክ ጥያቄዎ ተልኳል።\n💰 አዲስ የዋሌት ቀሪ ሒሳብዎ: *${w.balance} ብር*`,
-      mainKeyboard
-    );
+      await sendTgMessage(
+        chatId,
+        `✅ *${amt} ብር* ወደ ቴሌብር ቁጥር \`${phone}\` (*${accountName}*) እንዲላክ ጥያቄዎ ተልኳል።\n💰 አዲስ የዋሌት ቀሪ ሒሳብዎ: *${w.balance} ብር*`,
+        mainKeyboard
+      );
+
+    
   }
 
   res.sendStatus(200);
