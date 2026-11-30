@@ -68,7 +68,8 @@
     .line-progress { color: #22c55e; background: rgba(34,197,94,0.15); padding: 1px 5px; border-radius: 4px; }
     .single-card-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
     .p-head { text-align: center; font-weight: bold; font-size: 9px; padding: 2px 0; border-radius: 3px; color: #fff; }
-    .p-cell { aspect-ratio: 1; background: #2d3448; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; cursor: pointer; border: 1px solid transparent; }
+      .p-cell { aspect-ratio: 1; background: #2d3448; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; color: #ffffff; cursor: pointer; border: 1px solid transparent; }
+
     .p-cell.marked, .p-cell.free { background: #22c55e; color: #fff; }
     .p-cell.one-to-go { border-color: #f59e0b; box-shadow: 0 0 5px #f59e0b; }
 
@@ -76,15 +77,17 @@
 
     .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); align-items: center; justify-content: center; padding: 16px; z-index: 50; }
     .modal-card { background: #ffffff; color: #111827; border-radius: 16px; padding: 18px; width: 100%; max-width: 380px; text-align: center; }
-    .modal-title { font-size: 20px; font-weight: bold; margin-bottom: 4px; }
-    .modal-sub { font-size: 11px; color: #6b7280; margin-bottom: 10px; }
-    .winner-name { font-size: 14px; font-weight: bold; margin-bottom: 10px; color: #16a34a; }
+      .modal-title { font-size: 24px; font-weight: 900; color: #111827; margin-bottom: 6px; }
+  .modal-sub { font-size: 14px; font-weight: 800; color: #1f2937; margin-bottom: 10px; }
+  .winner-name { font-size: 17px; font-weight: 900; margin-bottom: 12px; color: #15803d; }
+ 
     .win-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; max-width: 280px; margin: 0 auto 12px; background: #1f2937; padding: 3px; border-radius: 6px; }
     .w-head { background: #f97316; color: #fff; font-weight: bold; font-size: 15px; padding: 6px 0; }
     .w-cell { background: #374151; color: #fff; font-size: 16px; font-weight: bold; padding: 9px 0; }
     .w-cell.win-line { background: #16a34a; color: #fff; border: 2px solid #facc15; box-shadow: 0 0 10px #22c55e; transform: scale(1.05); }
 
-    .redirect-txt { font-size: 11px; color: #4b5563; }
+      .redirect-txt { font-size: 14px; font-weight: 900; color: #111827; margin-top: 8px; }
+
   </style>
 </head>
 <body>
