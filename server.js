@@ -35,6 +35,7 @@ const Wallet = mongoose.model('Wallet', walletSchema);
 const userStates = new Map();
 const pendingDeposits = new Set();
 const pendingWithdrawAmount = new Map();
+const pendingWithdrawals = new Set();
 
 async function getWallet(id) {
   const k = String(id);
@@ -518,7 +519,8 @@ app.post('/webhook', async (req, res) => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ chat_id: cbChatId, message_id: cbMsgId, text: `❌ የ ${targetId} የገንዘብ ማስገቢያ ጥያቄ ውድቅ ተደርጓል።` })
         });
-      } else if (action === 'app' && type === 'wd' && targetId && amt > 0) {
+          } else if (action === 'app' && type === 'wd' && targetId && amt > 0) {
+        pendingWithdrawals.delete(targetId);
         await sendTgMessage(targetId, `✅ የ *${amt} ብር* የገንዘብ ማውጫ ጥያቄዎ ተቀባይነት አግኝቶ በቴሌብር ተልኮልዎታል!`, mainKeyboard);
         await fetch(`${tgApi}/editMessageText`, {
           method: 'POST',
@@ -526,10 +528,12 @@ app.post('/webhook', async (req, res) => {
           body: JSON.stringify({ chat_id: cbChatId, message_id: cbMsgId, text: `✅ ተከፍሏል! ለተጫዋች ${targetId} ${amt} ብር ተልኳል።` })
         });
       } else if (action === 'rej' && type === 'wd' && targetId && amt > 0) {
+        pendingWithdrawals.delete(targetId);
         const targetWallet = await getWallet(targetId);
         targetWallet.balance += amt;
         await targetWallet.save();
         await sendTgMessage(targetId, `❌ የ *${amt} ብር* የገንዘብ ማውጫ ጥያቄዎ ስላልጸደቀ ብሩ ወደ ዋሌትዎ ተመልሷል።\n💰 አዲስ ሒሳብ: *${targetWallet.balance} ብር*`, mainKeyboard);
+
         await fetch(`${tgApi}/editMessageText`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -882,6 +886,15 @@ app.post('/webhook', async (req, res) => {
 
   
   } else if (text === '/withdrawal' || text === '💸 ገንዘብ አውጣ') {
+              if (pendingWithdrawals.has(uidStr)) {
+        await sendTgMessage(
+          chatId,
+          '⏳ *ቀድሞ የላኩት የገንዘብ ማውጣት ጥያቄ በመታየት ላይ ነው።*\nእባክዎ እስኪጸድቅልዎት ወይም እስኪጠናቀቅ ይጠብቁ!',
+          mainKeyboard
+        );
+        return res.sendStatus(200);
+      }
+
     if (w.balance < 100) {
       await sendTgMessage(chatId, `⚠️ ገንዘብ ለማውጣት ዋሌትዎ ላይ ቢያንስ *100 ብር* ሊኖርዎት ይገባል።\n💰 የአሁን ቀሪ ሒሳብዎ: *${w.balance} ብር*`, mainKeyboard);
     } else {
@@ -1026,6 +1039,7 @@ await sendTgMessage(
       await w.save();
       pendingWithdrawAmount.delete(uidStr);
       userStates.delete(uidStr);
+      pendingWithdrawals.add(uidStr);
 
       const wdButtons = {
         inline_keyboard: [[
