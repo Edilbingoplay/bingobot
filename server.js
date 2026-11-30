@@ -269,7 +269,8 @@ if (true) {
                   room.winner = {
                     userId: info.userId,
                     userName: String(info.userId) === String(ADMIN_ID) ? 'Sisay' : info.userName,
-                  winningNumber: [...room.calledNumbers].reverse().find(n => winIndices.some(i => Number(grid[i]) === Number(n))) || room.calledNumbers[room.calledNumbers.length - 1],
+            winningNumber: null,
+
 
 
                     cartelaId: cid,
