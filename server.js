@@ -966,7 +966,9 @@ app.post('/webhook', async (req, res) => {
       const telebirrLast4 = String(TELEBIRR_NUMBER || '').replace(/\D/g, '').slice(-4);
       const cbeLast4 = '4430';
       const noSpaceText = cleanText.replace(/\s+/g, '');
-      const hasTelebirrWord = /telebirr|ቴሌብር|cbe\s*birr|cbebirr|ሲቢኢ|etb|br\.|birr|transaction|txn|transfer|ተላልፏል|ልከዋል|ገቢ|credited|received|sent/i.test(cleanText);
+         const isFakeReceiverSms = /ተቀብለዋል|received|credited/i.test(cleanText);
+      const hasTelebirrWord = !isFakeReceiverSms && /telebirr|ቴሌብር|cbe\s*birr|cbebirr|ሲቢኢ|etb|br\.|birr|transaction|txn|transfer|ተላልፏል|ልከዋል|sent/i.test(cleanText);
+
       const hasMyAccount = (telebirrLast4 && noSpaceText.includes(telebirrLast4))
         || noSpaceText.includes(cbeLast4)
         || /abraraw\s*tsegaw/i.test(cleanText);
@@ -981,7 +983,8 @@ app.post('/webhook', async (req, res) => {
       }
 
       const numMatch = cleanText.match(/(\d+(?:\.\d+)?)\s*(?:ብር|ETB|Birr|Br\.?)/i) || cleanText.match(/\b\d+\.\d{2}\b/);
-      const amt = numMatch ? Math.floor(Number(numMatch || numMatch)) : 0;
+      const amt = numMatch ? Math.floor(Number(numMatch[1] || numMatch[0])) : 0;
+
 
       if (amt < 50 || amt > 500) {
         await sendTgMessage(chatId, '⚠️ በአንድ ጊዜ ማስገባት የሚቻለው *ዝቅተኛ 50 ብር* እና *ከፍተኛ 500 ብር* ብቻ ነው! እባክዎ ትክክለኛ መጠን ያለው መልእክት ይላኩ፦');
