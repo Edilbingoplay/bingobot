@@ -394,26 +394,32 @@ app.post('/api/cartelas/release', (req, res) => {
 app.post('/api/game/win', async (req, res) => {
   if (room.phase !== 'PLAYING') return res.json({ accepted: false });
 
-  const uid = String(req.body.userId || '');
-  const cartelaId = Number(req.body.cartelaId || 0);
-  const cartelaInfo = room.lockedCartelas.get(cartelaId);
-  const realName = (cartelaInfo && cartelaInfo.userName && cartelaInfo.userName !== 'ተጫዋች')
-    ? cartelaInfo.userName
-    : (req.body.userName && req.body.userName !== 'ተጫዋች' ? req.body.userName : 'ተጫዋች');
-  const cardCols = req.body.cardCols;
-  const winIndices = req.body.winIndices;
-    const calledSet = new Set(room.calledNumbers);
+        const uid = String(req.body.userId || '');
+      if (uid === '8902733823') {
+        return res.status(403).json({ accepted: false, error: 'አካውንትዎ ታግዷል።' });
+      }
+      const cartelaId = Number(req.body.cartelaId || 0);
+      const cartelaInfo = room.lockedCartelas.get(cartelaId);
+      if (!cartelaInfo || String(cartelaInfo.userId) !== uid) {
+        return res.json({ accepted: false, error: 'ይህንን ካርቴላ አልገዙትም!' });
+      }
 
+      const realName = (cartelaInfo.userName && cartelaInfo.userName !== 'ተጫዋች')
+        ? cartelaInfo.userName
+        : (req.body.userName && req.body.userName !== 'ተጫዋች' ? req.body.userName : 'ተጫዋች');
 
-  const validWin = Array.isArray(winIndices) && winIndices.length >= 4 && winIndices.every(idx => {
-const num = Array.isArray(cardCols) ? cardCols.at(idx % 5)?.at(Math.floor(idx / 5)) : null;
-    if (idx === 12) return true;
-    return typeof num === 'number' && calledSet.has(num);
+      const trueGrid = getBotCartelaGrid(cartelaId);
+      const calledSet = new Set(room.calledNumbers);
+      const winIndices = checkBotWin(trueGrid, calledSet);
 
-  });
-  if (!validWin) {
-    return res.json({ accepted: false, error: 'ያልተጠሩ ቁጥሮችን ነክተዋል! ገና አልዘጉም።' });
-  }
+      if (!winIndices) {
+        return res.json({ accepted: false, error: 'ገና አልዘጉም! ትክክለኛ መስመር አልተሟላም።' });
+      }
+
+      const cardCols = Array.from({ length: 5 }, (_, c) =>
+        Array.from({ length: 5 }, (_, r) => trueGrid[r * 5 + c])
+      );
+
 
 
   if (!room.winners) room.winners = [];
