@@ -956,18 +956,21 @@ app.post('/webhook', async (req, res) => {
         || cleanText.match(/\b(?:FT|TX|TB|B)[A-Z0-9]{6,18}\b/i)
         || cleanText.match(/\b[A-Z0-9]{10,16}\b/);
 
-      const myPhoneLast9 = String(TELEBIRR_NUMBER || '').replace(/\D/g, '').slice(-9);
-      const hasTelebirrWord = /telebirr|ቴሌብር|etb|transaction|transfer|ተላልፏል|ገቢ/i.test(cleanText);
-      const hasMyPhone = myPhoneLast9 ? cleanText.replace(/\s+/g, '').includes(myPhoneLast9) : true;
+        const telebirrLast9 = String(TELEBIRR_NUMBER || '').replace(/\D/g, '').slice(-9);
+      const cbeLast9 = '985054430';
+      const noSpaceText = cleanText.replace(/\s+/g, '');
+      const hasTelebirrWord = /telebirr|ቴሌብር|cbe\s*birr|cbebirr|ሲቢኢ|etb|transaction|transfer|ተላልፏል|ገቢ|credited|received/i.test(cleanText);
+      const hasMyPhone = (telebirrLast9 && noSpaceText.includes(telebirrLast9)) || noSpaceText.includes(cbeLast9);
 
       if (!txMatch || !hasTelebirrWord || !hasMyPhone) {
         await sendTgMessage(
           chatId,
-          `⚠️ *ትክክለኛ የቴሌብር (Telebirr) የማረጋገጫ ኤስኤምኤስ (SMS) አይደለም!*\n\n` +
-          `እባክዎ መጀመሪያ ወደ *${TELEBIRR_NUMBER}* ገንዘብ ካስገቡ በኋላ ከቴሌብር የሚደርስዎትን **ሙሉ የማረጋገጫ መልእክት (SMS)** Copy አድርገው ይላኩ፦`
+          `⚠️ *ትክክለኛ የቴሌብር (Telebirr) ወይም የCBE Birr የማረጋገጫ ኤስኤምኤስ (SMS) አይደለም!*\n\n` +
+          `እባክዎ መጀመሪያ ወደ *${TELEBIRR_NUMBER}* (Telebirr) ወይም *0985054430* (CBE Birr) ገንዘብ ካስገቡ በኋላ የሚደርስዎትን **ሙሉ የማረጋገጫ መልእክት (SMS)** Copy አድርገው ይላኩ፦`
         );
         return res.sendStatus(200);
       }
+
 
       const numMatch = cleanText.match(/(\d+(?:\.\d+)?)\s*(?:ብር|ETB|Birr)/i) || cleanText.match(/\b\d+\.\d{2}\b/);
       const amt = numMatch ? Math.floor(Number(numMatch[1] || numMatch[0])) : 0;
