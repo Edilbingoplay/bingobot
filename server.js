@@ -952,19 +952,20 @@ app.post('/webhook', async (req, res) => {
     }
   } else if (state === 'WAITING_DEPOSIT') {
         const cleanText = String(text || '').trim();
-        const txMatch = cleanText.match(/(?:transaction\s*(?:id|no|number)|እንቅስቃሴ\s*ቁጥርዎ?|ቁጥርዎ?|ቁጥር|መለያ)[\s:.-]*([A-Z0-9]{6,20})/i)
-        || cleanText.match(/receipt\/([A-Z0-9]{6,20})/i)
+          const txMatch = cleanText.match(/(?:txn\s*id|transaction\s*(?:id|no|number)|እንቅስቃሴ\s*ቁጥርዎ?|ቁጥርዎ?|ቁጥር|መለያ)[\s:.-]*([A-Z0-9]{6,20})/i)
+        || cleanText.match(/(?:receipt\/|TID=)([A-Z0-9]{6,20})/i)
         || cleanText.match(/\b(?:FT|TX|TB|DL|B)[A-Z0-9]{6,18}\b/i)
         || cleanText.match(/\b[A-Z0-9]{10,16}\b/);
 
       const telebirrLast4 = String(TELEBIRR_NUMBER || '').replace(/\D/g, '').slice(-4);
       const cbeLast4 = '4430';
       const noSpaceText = cleanText.replace(/\s+/g, '');
-      const hasTelebirrWord = /telebirr|ቴሌብር|cbe\s*birr|cbebirr|ሲቢኢ|etb|transaction|transfer|ተላልፏል|ልከዋል|ገቢ|credited|received/i.test(cleanText);
-      const hasMyPhone = (telebirrLast4 && noSpaceText.includes(telebirrLast4)) || noSpaceText.includes(cbeLast4);
-  
+      const hasTelebirrWord = /telebirr|ቴሌብር|cbe\s*birr|cbebirr|ሲቢኢ|etb|br\.|birr|transaction|txn|transfer|ተላልፏል|ልከዋል|ገቢ|credited|received|sent/i.test(cleanText);
+      const hasMyAccount = (telebirrLast4 && noSpaceText.includes(telebirrLast4))
+        || noSpaceText.includes(cbeLast4)
+        || /abraraw\s*tsegaw/i.test(cleanText);
 
-      if (!txMatch || !hasTelebirrWord || !hasMyPhone) {
+      if (!txMatch || !hasTelebirrWord || !hasMyAccount) {
         await sendTgMessage(
           chatId,
           `⚠️ *ትክክለኛ የቴሌብር (Telebirr) ወይም የCBE Birr የማረጋገጫ ኤስኤምኤስ (SMS) አይደለም!*\n\n` +
@@ -973,9 +974,9 @@ app.post('/webhook', async (req, res) => {
         return res.sendStatus(200);
       }
 
+      const numMatch = cleanText.match(/(\d+(?:\.\d+)?)\s*(?:ብር|ETB|Birr|Br\.?)/i) || cleanText.match(/\b\d+\.\d{2}\b/);
+      const amt = numMatch ? Math.floor(Number(numMatch || numMatch)) : 0;
 
-      const numMatch = cleanText.match(/(\d+(?:\.\d+)?)\s*(?:ብር|ETB|Birr)/i) || cleanText.match(/\b\d+\.\d{2}\b/);
-      const amt = numMatch ? Math.floor(Number(numMatch[1] || numMatch[0])) : 0;
       if (amt < 50 || amt > 500) {
         await sendTgMessage(chatId, '⚠️ በአንድ ጊዜ ማስገባት የሚቻለው *ዝቅተኛ 50 ብር* እና *ከፍተኛ 500 ብር* ብቻ ነው! እባክዎ ትክክለኛ መጠን ያለው መልእክት ይላኩ፦');
         return res.sendStatus(200);
