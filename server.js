@@ -37,6 +37,8 @@ const walletSchema = new mongoose.Schema({
 
 
 const Wallet = mongoose.model('Wallet', walletSchema);
+const usedTxSchema = new mongoose.Schema({ txId: { type: String, required: true, unique: true }, userId: String, createdAt: { type: Date, default: Date.now } });
+const UsedTx = mongoose.model('UsedTx', usedTxSchema);
 
 const userStates = new Map();
 const pendingDeposits = new Set();
@@ -949,23 +951,42 @@ app.post('/webhook', async (req, res) => {
 
     }
   } else if (state === 'WAITING_DEPOSIT') {
-            const numMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:ብር|ETB|Birr)/i) || text.match(/\b\d+\.\d{2}\b/) || text.match(/\b\d{2,3}\b/);
-        const amt = numMatch ? Math.floor(Number(numMatch[1] || numMatch[0])) : 0;
+        const cleanText = String(text || '').trim();
+      const txMatch = cleanText.match(/(?:transaction\s*(?:id|no|number)|ቁጥር|መለያ)[\s:.-]*([A-Z0-9]{6,20})/i)
+        || cleanText.match(/\b(?:FT|TX|TB|B)[A-Z0-9]{6,18}\b/i)
+        || cleanText.match(/\b[A-Z0-9]{10,16}\b/);
 
-    if (amt > 0 && (amt < 50 || amt > 500)) {
-      await sendTgMessage(chatId, '⚠️ በአንድ ጊዜ ማስገባት የሚቻለው *ዝቅተኛ 50 ብር* እና *ከፍተኛ 500 ብር* ብቻ ነው! እባክዎ ትክክለኛ መጠን ይላኩ።');
-      return res.sendStatus(200);
-    }
-        const txMatch = text.match(/(?:transaction\s*(?:id|no|number)|ቁጥር|መለያ)[\s:.-]*([A-Z0-9]{6,20})/i) || text.match(/\b(?:FT|TX|TB|B)[A-Z0-9]{6,18}\b/i) || text.match(/\b[A-Z0-9]{10,16}\b/);
-        if (txMatch) {
-          const txId = (txMatch[1] || txMatch[0]).toUpperCase();
-          if (!global.usedTxIds) global.usedTxIds = new Set();
-          if (global.usedTxIds.has(txId)) {
-            await sendTgMessage(chatId, '❌ *ይህ የክፍያ መልእክት (Transaction ID: ' + txId + ') ቀድሞ ጥቅም ላይ ውሏል!*\n\nእባክዎ አዲስ የክፍያ መልእክት ብቻ ይላኩ::');
-            return res.sendStatus(200);
-          }
-          global.usedTxIds.add(txId);
-        }
+      const myPhoneLast9 = String(TELEBIRR_NUMBER || '').replace(/\D/g, '').slice(-9);
+      const hasTelebirrWord = /telebirr|ቴሌብር|etb|transaction|transfer|ተላልፏል|ገቢ/i.test(cleanText);
+      const hasMyPhone = myPhoneLast9 ? cleanText.replace(/\s+/g, '').includes(myPhoneLast9) : true;
+
+      if (!txMatch || !hasTelebirrWord || !hasMyPhone) {
+        await sendTgMessage(
+          chatId,
+          `⚠️ *ትክክለኛ የቴሌብር (Telebirr) የማረጋገጫ ኤስኤምኤስ (SMS) አይደለም!*\n\n` +
+          `እባክዎ መጀመሪያ ወደ *${TELEBIRR_NUMBER}* ገንዘብ ካስገቡ በኋላ ከቴሌብር የሚደርስዎትን **ሙሉ የማረጋገጫ መልእክት (SMS)** Copy አድርገው ይላኩ፦`
+        );
+        return res.sendStatus(200);
+      }
+
+      const numMatch = cleanText.match(/(\d+(?:\.\d+)?)\s*(?:ብር|ETB|Birr)/i) || cleanText.match(/\b\d+\.\d{2}\b/);
+      const amt = numMatch ? Math.floor(Number(numMatch[1] || numMatch[0])) : 0;
+      if (amt < 50 || amt > 500) {
+        await sendTgMessage(chatId, '⚠️ በአንድ ጊዜ ማስገባት የሚቻለው *ዝቅተኛ 50 ብር* እና *ከፍተኛ 500 ብር* ብቻ ነው! እባክዎ ትክክለኛ መጠን ያለው መልእክት ይላኩ፦');
+        return res.sendStatus(200);
+      }
+
+      const txId = (txMatch[1] || txMatch[0]).toUpperCase();
+      const alreadyUsed = await UsedTx.findOne({ txId });
+      if (alreadyUsed) {
+        await sendTgMessage(
+          chatId,
+          `🚫 *ይህ የክፍያ መልእክት (Transaction ID: ${txId}) ቀድሞ ጥቅም ላይ ውሏል!*\n\nእባክዎ አዲስ የክፍያ ማረጋገጫ መልእክት ብቻ ይላኩ፦`
+        );
+        return res.sendStatus(200);
+      }
+      await UsedTx.create({ txId, userId: uidStr });
+
 
           pendingDeposits.add(uidStr);
       const info = text || 'የደረሰኝ ፎቶ ተልኳል';
