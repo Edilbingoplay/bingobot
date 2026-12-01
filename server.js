@@ -88,12 +88,14 @@ function resetRoomToLobby() {
 }
 
 const BOT_NAMES = [
-  'kebie', 'Dreje', 'Bereket99', 'ashu', 'Samuie',
-  'ገብሬ', 'ታዘበ', 'Fasikaw', 'Hamid', 'Amir',
-  'Abel', 'gelaw', 'ያለውለት', 'Tsehayu', 'Eyob',
-  'KedR', 'Biniam ', 'Ase, 'Yohines', 'Jon',
-  'Miki_V', 'Yared', 'Nahom_Q', 'leul_U', 'Kaleb'
+  'Dawit_M', 'ናሆም', 'Henok', 'አለኸኝ', 'Bereket',
+  'ሳሙኤል', 'Mikiyas', 'Robel_10', 'ዮሐንስ', 'Abebe',
+  'ብሩክ', 'Kidus', 'Goytom', 'ዳንኤል', 'Eyob_B',
+  'ታሪኩ', 'Natnael', 'Henok', 'ኤርሚያስ', 'Yonas',
+  'መስፍን', 'Solomon', 'kalkidan', 'ቢኒያም', 'Temesgen',
+  'Abel_K', 'ፍቅሩ', 'Fanuel', 'አማኑኤል', 'Surafel'
 ];
+
 
 function getBotCartelaGrid(cartelaId) {
   let seed = cartelaId * 9973;
