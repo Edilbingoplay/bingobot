@@ -26,7 +26,7 @@ mongoose.connect(process.env.MONGO_URI)
 
 const walletSchema = new mongoose.Schema({
   userId: { type: String, required: true, unique: true },
-  balance: { type: Number, default: 30 },
+  balance: { type: Number, default: 50 },
   referredBy: { type: String, default: '' },
   referralRewarded: { type: Boolean, default: false }
 });
