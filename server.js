@@ -30,7 +30,9 @@ const walletSchema = new mongoose.Schema({
   referredBy: { type: String, default: '' },
   
     referralRewarded: { type: Boolean, default: false },
-  hasDeposited: { type: Boolean, default: false }
+  hasDeposited: { type: Boolean, default: false },
+  firstWithdrawDone: { type: Boolean, default: false }
+
 });
 
 
@@ -529,6 +531,8 @@ app.post('/webhook', async (req, res) => {
         });
           } else if (action === 'app' && type === 'wd' && targetId && amt > 0) {
         pendingWithdrawals.delete(targetId);
+                await Wallet.updateOne({ userId: String(targetId) }, { $set: { firstWithdrawDone: true } });
+
         await sendTgMessage(targetId, `✅ የ *${amt} ብር* የገንዘብ ማውጫ ጥያቄዎ ተቀባይነት አግኝቶ በቴሌብር ተልኮልዎታል!`, mainKeyboard);
         await fetch(`${tgApi}/editMessageText`, {
           method: 'POST',
@@ -912,7 +916,9 @@ app.post('/webhook', async (req, res) => {
         return res.sendStatus(200);
       }
 
-      const maxWithdrawable = w.balance - 50;
+            const reserve = w.firstWithdrawDone ? 0 : 50;
+      const maxWithdrawable = w.balance - reserve;
+
       if (maxWithdrawable < 50) {
         await sendTgMessage(
           chatId,
@@ -989,29 +995,38 @@ await sendTgMessage(
       mainKeyboard
     );
   } else if (state === 'WAITING_WITHDRAW') {
-    let amt = 0;
-    if (text.startsWith('ሙሉውን')) {
-      amt = w.balance;
-    } else {
-      const cleaned = text.replace(/ብር/g, '').trim();
-      if (!/^\d+$/.test(cleaned)) {
-        await sendTgMessage(chatId, `⚠️ እባክዎ የሚያወጡትን የብር መጠን በቁጥር ብቻ ይጻፉ (ከ *50* እስከ *${w.balance}* ብር)።`);
+          if (!w.hasDeposited) {
+        userStates.delete(uidStr);
+        await sendTgMessage(chatId, '⚠️ ገንዘብ ወጪ ለማድረግ መጀመሪያ ቢያንስ 50 ብር ዲፖዚት ማድረግ ያስፈልግዎታል!', mainKeyboard);
         return res.sendStatus(200);
       }
-      amt = Number(cleaned);
-    }
 
-    if (!Number.isFinite(amt) || amt < 50) {
-      await sendTgMessage(chatId, '⚠️ ዝቅተኛው ማውጣት የሚቻለው መጠን *50 ብር* ነው! እባክዎ ከ50 ብር ጀምሮ ያስገቡ።');
-      return res.sendStatus(200);
-    }
-    if (amt > w.balance) {
-      await sendTgMessage(
-        chatId,
-        `🚫 *አይፈቀድም!* ዋሌትዎ ላይ ካለው ገንዘብ በላይ ማውጣት አይችሉም።\n💰 ዋሌትዎ ላይ ያለው ቀሪ ሒሳብ: *${w.balance} ብር* ብቻ ነው።`
-      );
-      return res.sendStatus(200);
-    }
+      const reserve = w.firstWithdrawDone ? 0 : 50;
+      const maxWithdrawable = Math.max(0, w.balance - reserve);
+      let amt = 0;
+      if (text.startsWith('ሙሉውን')) {
+        amt = maxWithdrawable;
+      } else {
+        const cleaned = text.replace(/ብር/g, '').trim();
+        if (!/^\d+$/.test(cleaned)) {
+          await sendTgMessage(chatId, `⚠️ እባክዎ የሚያወጡትን የብር መጠን በቁጥር ብቻ ይጻፉ (ከ *50* እስከ *${maxWithdrawable}* ብር)፦`);
+          return res.sendStatus(200);
+        }
+        amt = Number(cleaned);
+      }
+
+      if (!Number.isFinite(amt) || amt < 50) {
+        await sendTgMessage(chatId, '⚠️ ዝቅተኛው ማውጣት የሚቻለው መጠን *50 ብር* ነው! እባክዎ ከ50 ብር ጀምሮ ያስገቡ፦');
+        return res.sendStatus(200);
+      }
+      if (amt > maxWithdrawable) {
+        const msg = reserve > 0
+          ? `🚫 *አይፈቀድም!* ለመጀመሪያ ጊዜ 50 ብር በዋሌትዎ ውስጥ ተቀማጭ ሆኖ መቅረት ስላለበት ማውጣት የሚችሉት ከፍተኛው መጠን *${maxWithdrawable} ብር* ብቻ ነው (ጠቅላላ ሒሳብዎ: *${w.balance} ብር*)።`
+          : `🚫 *አይፈቀድም!* ዋሌትዎ ላይ ካለው ገንዘብ በላይ ማውጣት አይችሉም (ቀሪ ሒሳብ: *${w.balance} ብር*)።`;
+        await sendTgMessage(chatId, msg);
+        return res.sendStatus(200);
+      }
+
 
     pendingWithdrawAmount.set(uidStr, amt);
     userStates.set(uidStr, 'WAITING_WITHDRAW_PHONE');
