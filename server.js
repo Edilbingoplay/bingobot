@@ -106,17 +106,28 @@ const BOT_NAMES = [
 
 
 function getBotCartelaGrid(cartelaId) {
-  let seed = cartelaId * 9973;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-  const cols = Array.of(Array.of(1, 15), Array.of(16, 30), Array.of(31, 45), Array.of(46, 60), Array.of(61, 75));
-  const grid = Array(25).fill(0);
+  let seed = cartelaId * 9301 + 49297;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const cols = [];
   for (let c = 0; c < 5; c++) {
+    const min = c * 15 + 1;
     const nums = [];
-    for (let n = cols.at(c).at(0); n <= cols.at(c).at(1); n++) nums.push(n);
-    nums.sort(() => rnd() - 0.5);
-    for (let r = 0; r < 5; r++) grid[r * 5 + c] = nums.at(r);
+    while (nums.length < 5) {
+      const n = Math.floor(rand() * 15) + min;
+      if (!nums.includes(n)) nums.push(n);
+    }
+    cols.push(nums);
   }
-  grid[12] = 0;
+  cols[2].splice(2, 1, '*');
+  const grid = Array(25).fill(0);
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      grid[r * 5 + c] = cols[c][r] === '*' ? 0 : cols[c][r];
+    }
+  }
   return grid;
 }
 
@@ -124,14 +135,15 @@ function checkBotWin(grid, calledSet) {
   const lines = Array.of(
     Array.of(0, 1, 2, 3, 4), Array.of(5, 6, 7, 8, 9), Array.of(10, 11, 12, 13, 14), Array.of(15, 16, 17, 18, 19), Array.of(20, 21, 22, 23, 24),
     Array.of(0, 5, 10, 15, 20), Array.of(1, 6, 11, 16, 21), Array.of(2, 7, 12, 17, 22), Array.of(3, 8, 13, 18, 23), Array.of(4, 9, 14, 19, 24),
-    Array.of(0, 6, 12, 18, 24), Array.of(4, 8, 12, 16, 20)
+    Array.of(0, 6, 12, 18, 24), Array.of(4, 8, 12, 16, 20),
+    Array.of(0, 4, 20, 24)
   );
-  const wonLines = lines.filter(line => line.every(idx => idx === 12 || calledSet.has(grid.at(idx))));
+
+  const wonLines = lines.filter(line => line.every(idx => idx === 12 || calledSet.has(grid[idx])));
   if (wonLines.length >= 2) {
     return Array.from(new Set(wonLines.flat()));
   }
   return null;
-
 }
 
 async function startCentralGame() {
@@ -395,9 +407,7 @@ app.post('/api/game/win', async (req, res) => {
   if (room.phase !== 'PLAYING') return res.json({ accepted: false });
 
         const uid = String(req.body.userId || '');
-      if (uid === '8902733823') {
-        return res.status(403).json({ accepted: false, error: 'አካውንትዎ ታግዷል።' });
-      }
+      
       const cartelaId = Number(req.body.cartelaId || 0);
       const cartelaInfo = room.lockedCartelas.get(cartelaId);
       if (!cartelaInfo || String(cartelaInfo.userId) !== uid) {
