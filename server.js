@@ -952,15 +952,17 @@ app.post('/webhook', async (req, res) => {
     }
   } else if (state === 'WAITING_DEPOSIT') {
         const cleanText = String(text || '').trim();
-      const txMatch = cleanText.match(/(?:transaction\s*(?:id|no|number)|ቁጥር|መለያ)[\s:.-]*([A-Z0-9]{6,20})/i)
-        || cleanText.match(/\b(?:FT|TX|TB|B)[A-Z0-9]{6,18}\b/i)
+        const txMatch = cleanText.match(/(?:transaction\s*(?:id|no|number)|እንቅስቃሴ\s*ቁጥርዎ?|ቁጥርዎ?|ቁጥር|መለያ)[\s:.-]*([A-Z0-9]{6,20})/i)
+        || cleanText.match(/receipt\/([A-Z0-9]{6,20})/i)
+        || cleanText.match(/\b(?:FT|TX|TB|DL|B)[A-Z0-9]{6,18}\b/i)
         || cleanText.match(/\b[A-Z0-9]{10,16}\b/);
 
-        const telebirrLast9 = String(TELEBIRR_NUMBER || '').replace(/\D/g, '').slice(-9);
-      const cbeLast9 = '985054430';
+      const telebirrLast4 = String(TELEBIRR_NUMBER || '').replace(/\D/g, '').slice(-4);
+      const cbeLast4 = '4430';
       const noSpaceText = cleanText.replace(/\s+/g, '');
-      const hasTelebirrWord = /telebirr|ቴሌብር|cbe\s*birr|cbebirr|ሲቢኢ|etb|transaction|transfer|ተላልፏል|ገቢ|credited|received/i.test(cleanText);
-      const hasMyPhone = (telebirrLast9 && noSpaceText.includes(telebirrLast9)) || noSpaceText.includes(cbeLast9);
+      const hasTelebirrWord = /telebirr|ቴሌብር|cbe\s*birr|cbebirr|ሲቢኢ|etb|transaction|transfer|ተላልፏል|ልከዋል|ገቢ|credited|received/i.test(cleanText);
+      const hasMyPhone = (telebirrLast4 && noSpaceText.includes(telebirrLast4)) || noSpaceText.includes(cbeLast4);
+  
 
       if (!txMatch || !hasTelebirrWord || !hasMyPhone) {
         await sendTgMessage(
