@@ -907,29 +907,31 @@ app.post('/webhook', async (req, res) => {
         return res.sendStatus(200);
       }
 
-          if (!w.hasDeposited) {
+         const isNewBonusUser = (w.hasDeposited === false);
+      if (isNewBonusUser) {
         await sendTgMessage(
           chatId,
-          `⚠️ *ገንዘብ ወጪ ለማድረግ መጀመሪያ ቢያንስ 50 ብር ዲፖዚት (ገንዘብ ማስገባት) ያስፈልግዎታል!*\n\n💡 50 ብር ካስገቡ በኋላ 50 ብር በዋሌትዎ ተቀማጭ ሆኖ ከዚያ በላይ ያለውን ቀሪ ሒሳብ ማውጣት ይችላሉ።`,
+          `⚠️ *በነፃ ቦነስ ያሸነፉትን ገንዘብ ወጪ ለማድረግ መጀመሪያ ቢያንስ 50 ብር ዲፖዚት (ገንዘብ ማስገባት) ያስፈልግዎታል!*\n\n💡 50 ብር ካስገቡ በኋላ 50 ብር በዋሌትዎ ተቀማጭ ሆኖ ከዚያ በላይ ያለውን ቀሪ ሒሳብ (ከ100 ብር ጀምሮ) ማውጣት ይችላሉ።`,
           mainKeyboard
         );
         return res.sendStatus(200);
       }
 
-            const reserve = w.firstWithdrawDone ? 0 : 50;
+      const reserve = (w.hasDeposited === true && !w.firstWithdrawDone) ? 50 : 0;
       const maxWithdrawable = w.balance - reserve;
-
-      if (maxWithdrawable < 50) {
+      if (maxWithdrawable < 100) {
         await sendTgMessage(
           chatId,
-          `⚠️ *50 ብር በዋሌትዎ ውስጥ ተቀማጭ ሆኖ መቅረት ስላለበት ገንዘብ ለማውጣት ቢያንስ 100 ብር ሊኖርዎት ይገባል።*\n💰 የአሁን ቀሪ ሒሳብዎ: *${w.balance} ብር*`,
+          reserve > 0
+            ? `⚠️ *ዝቅተኛው ማውጣት የሚቻለው 100 ብር ሲሆን 50 ብር በዋሌትዎ ተቀማጭ ሆኖ መቅረት ስላለበት ቢያንስ 150 ብር ሊኖርዎት ይገባል።*\n💰 የአሁን ቀሪ ሒሳብዎ: *${w.balance} ብር*`
+            : `⚠️ *ዝቅተኛው ማውጣት የሚቻለው መጠን 100 ብር ነው።*\n💰 የአሁን ቀሪ ሒሳብዎ: *${w.balance} ብር*`,
           mainKeyboard
         );
       } else {
         userStates.set(uidStr, 'WAITING_WITHDRAW');
         const withdrawMarkup = {
           keyboard: [
-            [{ text: '50 ብር' }, { text: `ሙሉውን (${maxWithdrawable} ብር)` }],
+            [{ text: '100 ብር' }, { text: `ሙሉውን (${maxWithdrawable} ብር)` }],
             [{ text: '❌ ሰርዝ (Cancel)' }]
           ],
           resize_keyboard: true
@@ -938,11 +940,12 @@ app.post('/webhook', async (req, res) => {
           chatId,
           `💸 *ገንዘብ ወጪ ማድረጊያ (Withdrawal)*\n\n` +
           `💰 ዋሌትዎ ላይ ያለ ቀሪ ሒሳብ: *${w.balance} ብር*\n` +
-          `🔒 ተቀማጭ የሚቀር: *50 ብር*\n` +
-          `📌 ማውጣት የሚችሉት: *ከ50 ብር እስከ ${maxWithdrawable} ብር* ብቻ ነው።\n\n` +
+          (reserve > 0 ? `🔒 ለመጀመሪያ ጊዜ ተቀማጭ የሚቀር: *50 ብር*\n` : ``) +
+          `📌 ማውጣት የሚችሉት: *ከ100 ብር እስከ ${maxWithdrawable} ብር* ብቻ ነው።\n\n` +
           `የሚያወጡትን የብር መጠን በቁጥር ይጻፉ ወይም ከታች ይምረጡ፦`,
           withdrawMarkup
         );
+     
 
     }
   } else if (state === 'WAITING_DEPOSIT') {
@@ -995,13 +998,14 @@ await sendTgMessage(
       mainKeyboard
     );
   } else if (state === 'WAITING_WITHDRAW') {
-          if (!w.hasDeposited) {
+
+      if (w.hasDeposited === false) {
         userStates.delete(uidStr);
-        await sendTgMessage(chatId, '⚠️ ገንዘብ ወጪ ለማድረግ መጀመሪያ ቢያንስ 50 ብር ዲፖዚት ማድረግ ያስፈልግዎታል!', mainKeyboard);
+        await sendTgMessage(chatId, '⚠️ በነፃ ቦነስ ያሸነፉትን ገንዘብ ወጪ ለማድረግ መጀመሪያ ቢያንስ 50 ብር ዲፖዚት ማድረግ ያስፈልግዎታል!', mainKeyboard);
         return res.sendStatus(200);
       }
 
-      const reserve = w.firstWithdrawDone ? 0 : 50;
+      const reserve = (w.hasDeposited === true && !w.firstWithdrawDone) ? 50 : 0;
       const maxWithdrawable = Math.max(0, w.balance - reserve);
       let amt = 0;
       if (text.startsWith('ሙሉውን')) {
@@ -1009,14 +1013,14 @@ await sendTgMessage(
       } else {
         const cleaned = text.replace(/ብር/g, '').trim();
         if (!/^\d+$/.test(cleaned)) {
-          await sendTgMessage(chatId, `⚠️ እባክዎ የሚያወጡትን የብር መጠን በቁጥር ብቻ ይጻፉ (ከ *50* እስከ *${maxWithdrawable}* ብር)፦`);
+          await sendTgMessage(chatId, `⚠️ እባክዎ የሚያወጡትን የብር መጠን በቁጥር ብቻ ይጻፉ (ከ *100* እስከ *${maxWithdrawable}* ብር)፦`);
           return res.sendStatus(200);
         }
         amt = Number(cleaned);
       }
 
-      if (!Number.isFinite(amt) || amt < 50) {
-        await sendTgMessage(chatId, '⚠️ ዝቅተኛው ማውጣት የሚቻለው መጠን *50 ብር* ነው! እባክዎ ከ50 ብር ጀምሮ ያስገቡ፦');
+      if (!Number.isFinite(amt) || amt < 100) {
+        await sendTgMessage(chatId, '⚠️ ዝቅተኛው ማውጣት የሚቻለው መጠን *100 ብር* ነው! እባክዎ ከ100 ብር ጀምሮ ያስገቡ፦');
         return res.sendStatus(200);
       }
       if (amt > maxWithdrawable) {
