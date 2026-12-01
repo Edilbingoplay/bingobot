@@ -416,16 +416,24 @@
       }
     }
 
-    function showGlobalWinnerModal(winner, secondsLeft) {
+  
+    function showGlobalWinnerModal(winner, secondsLeft, allWinners) {
       activeGameStarted = false;
       if (!winnerShown && winner) {
         winnerShown = true;
-                const isMe = String(winner.userId) === String(userId);
-        document.getElementById('winnerText').innerText = isMe
-          ? '🎉 እንኳን ደስ አለዎት! ' + (String(winner.userName).includes('EdilBingosSupport') ? 'Sisay' : winner.userName) + ' አሸንፈዋል! (' + winner.prize + ' ብር)'
+        const list = (Array.isArray(allWinners) && allWinners.length > 0) ? allWinners : [winner];
+        const isMe = list.some(w => String(w.userId) === String(userId));
+        const cleanName = (u) => String(u || '').includes('EdilBingosSupport') ? 'Sisay' : u;
+        const allCardsStr = list.map(w => '#' + w.cartelaId).join(', ');
+        const allNamesStr = list.map(w => cleanName(w.userName) + ' (#' + w.cartelaId + ')').join('፣ ');
 
-
-          : '🏆 አሸናፊ: ' + winner.userName + ' (ካርቴላ #' + winner.cartelaId + ') ' + winner.prize + ' ብር አሸንፏል!';
+        document.getElementById('winnerText').innerText = list.length > 1
+          ? (isMe
+              ? '🎉 እንኳን ደስ አለዎት! ከ' + list.length + ' አሸናፊዎች ጋር (' + allCardsStr + ') ደራሹን ተካፍለዋል! (' + winner.prize + ' ብር)'
+              : '🏆 አሸናፊዎች: ' + allNamesStr + ' — እያንዳንዳቸው ' + winner.prize + ' ብር አሸንፈዋል!')
+          : (isMe
+              ? '🎉 እንኳን ደስ አለዎት! ' + cleanName(winner.userName) + ' አሸንፏል! (' + winner.prize + ' ብር)'
+              : '🏆 አሸናፊ: ' + cleanName(winner.userName) + ' (ካርቴላ #' + winner.cartelaId + ') ' + winner.prize + ' ብር አሸንፏል!');
 
       
 
@@ -510,7 +518,8 @@ if (cols && winner.winIndices) {
           
             
         } else if (state.phase === 'FINISHED') {
-          showGlobalWinnerModal(state.winner, state.timer);
+              showGlobalWinnerModal(state.winner, state.timer, state.winners);
+
         }
       } catch (e) { console.error(e); }
     }
