@@ -28,8 +28,12 @@ const walletSchema = new mongoose.Schema({
   userId: { type: String, required: true, unique: true },
   balance: { type: Number, default: 50 },
   referredBy: { type: String, default: '' },
-  referralRewarded: { type: Boolean, default: false }
+  
+    referralRewarded: { type: Boolean, default: false },
+  hasDeposited: { type: Boolean, default: false }
 });
+
+
 const Wallet = mongoose.model('Wallet', walletSchema);
 
 const userStates = new Map();
@@ -505,6 +509,8 @@ app.post('/webhook', async (req, res) => {
             await sendTgMessage(targetWallet.referredBy, `🎉 የጋበዙት ተጫዋች ${amt} ብር ስላስገባ የ *${REFERRAL_BONUS} ብር* ሪፈራል ቦነስ አግኝተዋል!\n💰 አዲስ ሒሳብ: *${inviterWallet.balance} ብር*`);
           }
         }
+              if (amt >= 50) targetWallet.hasDeposited = true;
+
         await targetWallet.save();
         pendingDeposits.delete(targetId);
         await sendTgMessage(targetId, `🎉 *${amt} ብር* ወደ ዋሌትዎ ገብቷል!\n💰 አሁን ያለዎት ቀሪ ሒሳብ: *${targetWallet.balance} ብር*`, mainKeyboard);
@@ -897,25 +903,41 @@ app.post('/webhook', async (req, res) => {
         return res.sendStatus(200);
       }
 
-    if (w.balance < 100) {
-      await sendTgMessage(chatId, `⚠️ ገንዘብ ለማውጣት ዋሌትዎ ላይ ቢያንስ *100 ብር* ሊኖርዎት ይገባል።\n💰 የአሁን ቀሪ ሒሳብዎ: *${w.balance} ብር*`, mainKeyboard);
-    } else {
-      userStates.set(uidStr, 'WAITING_WITHDRAW');
-      const withdrawMarkup = {
-        keyboard: [
-          [{ text: '100 ብር' }, { text: `ሙሉውን (${w.balance} ብር)` }],
-          [{ text: '❌ ሰርዝ (Cancel)' }]
-        ],
-        resize_keyboard: true
-      };
-      await sendTgMessage(
-        chatId,
-        `💸 *ገንዘብ ወጪ ማድረጊያ (Withdrawal)*\n\n` +
-        `💰 ዋሌትዎ ላይ ያለ ቀሪ ሒሳብ: *${w.balance} ብር*\n` +
-        `📌 ማውጣት የሚችሉት: *ከ100 ብር እስከ ${w.balance} ብር* ብቻ ነው።\n\n` +
-        `የሚያወጡትን የብር መጠን በቁጥር ይጻፉ ወይም ከታች ይምረጡ፦`,
-        withdrawMarkup
-      );
+          if (!w.hasDeposited) {
+        await sendTgMessage(
+          chatId,
+          `⚠️ *ገንዘብ ወጪ ለማድረግ መጀመሪያ ቢያንስ 50 ብር ዲፖዚት (ገንዘብ ማስገባት) ያስፈልግዎታል!*\n\n💡 50 ብር ካስገቡ በኋላ 50 ብር በዋሌትዎ ተቀማጭ ሆኖ ከዚያ በላይ ያለውን ቀሪ ሒሳብ ማውጣት ይችላሉ።`,
+          mainKeyboard
+        );
+        return res.sendStatus(200);
+      }
+
+      const maxWithdrawable = w.balance - 50;
+      if (maxWithdrawable < 50) {
+        await sendTgMessage(
+          chatId,
+          `⚠️ *50 ብር በዋሌትዎ ውስጥ ተቀማጭ ሆኖ መቅረት ስላለበት ገንዘብ ለማውጣት ቢያንስ 100 ብር ሊኖርዎት ይገባል።*\n💰 የአሁን ቀሪ ሒሳብዎ: *${w.balance} ብር*`,
+          mainKeyboard
+        );
+      } else {
+        userStates.set(uidStr, 'WAITING_WITHDRAW');
+        const withdrawMarkup = {
+          keyboard: [
+            [{ text: '50 ብር' }, { text: `ሙሉውን (${maxWithdrawable} ብር)` }],
+            [{ text: '❌ ሰርዝ (Cancel)' }]
+          ],
+          resize_keyboard: true
+        };
+        await sendTgMessage(
+          chatId,
+          `💸 *ገንዘብ ወጪ ማድረጊያ (Withdrawal)*\n\n` +
+          `💰 ዋሌትዎ ላይ ያለ ቀሪ ሒሳብ: *${w.balance} ብር*\n` +
+          `🔒 ተቀማጭ የሚቀር: *50 ብር*\n` +
+          `📌 ማውጣት የሚችሉት: *ከ50 ብር እስከ ${maxWithdrawable} ብር* ብቻ ነው።\n\n` +
+          `የሚያወጡትን የብር መጠን በቁጥር ይጻፉ ወይም ከታች ይምረጡ፦`,
+          withdrawMarkup
+        );
+
     }
   } else if (state === 'WAITING_DEPOSIT') {
             const numMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:ብር|ETB|Birr)/i) || text.match(/\b\d+\.\d{2}\b/) || text.match(/\b\d{2,3}\b/);
