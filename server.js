@@ -41,7 +41,7 @@ async function getWallet(id) {
   const k = String(id);
   return await Wallet.findOneAndUpdate(
     { userId: k },
-    { $setOnInsert: { userId: k, balance: 30 } },
+    { $setOnInsert: { userId: k, balance: 50 } },
     { new: true, upsert: true }
   );
 }
@@ -88,11 +88,11 @@ function resetRoomToLobby() {
 }
 
 const BOT_NAMES = [
-  '@Dawit_B', '@Selam_K', '@Bereket99', '@Tigist_M', '@Yonas_A',
-  '@Meron_G', '@Henok_T', '@Bethlehem_S', '@Natnael_D', '@Hanna_W',
-  '@Abel_F', '@Rahel_Z', '@Robel_H', '@Mahlet_N', '@Eyob_L',
-  '@Kidist_R', '@Biniam_Y', '@Tsion_E', '@Samuel_P', '@Frehiwot_C',
-  '@Miki_V', '@Sosina_J', '@Nahom_Q', '@Eden_U', '@Kaleb_X'
+  'kebie', 'Dreje', 'Bereket99', 'ashu', 'Samuie',
+  'ገብሬ', 'ታዘበ', 'Fasikaw', 'Hamid', 'Amir',
+  'Abel', 'gelaw', 'ያለውለት', 'Tsehayu', 'Eyob',
+  'KedR', 'Biniam ', 'Ase, 'Yohines', 'Jon',
+  'Miki_V', 'Yared', 'Nahom_Q', 'leul_U', 'Kaleb'
 ];
 
 function getBotCartelaGrid(cartelaId) {
