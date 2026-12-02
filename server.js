@@ -636,9 +636,17 @@ app.post('/webhook', async (req, res) => {
           })
         });
         return res.sendStatus(200);
-      }
-    } catch (e) {}
-  }
+          } else if (w.referredBy && !w.referralRewarded) {
+          w.referralRewarded = true;
+          await w.save();
+          const refWallet = await getWallet(w.referredBy);
+          refWallet.balance += REFERRAL_BONUS;
+          await refWallet.save();
+          await sendTgMessage(w.referredBy, `🎉 *እንኳን ደስ አለዎት!*\n\nየጋበዙት ሰው ቻናላችንን ስለተቀላቀለ *${REFERRAL_BONUS} ብር* የሪፈራል ቦነስ ወደ ዋሌትዎ ገብቷል!\n💰 አዲስ ቀሪ ሂሳብ: *${refWallet.balance} ብር*`);
+        }
+      } catch (e) {}
+    }
+
     if (text === '/sleep' && chatId === ADMIN_ID) {
       await Wallet.updateOne({ userId: 'SYSTEM_SLEEP' }, { $set: { userName: 'ON' } }, { upsert: true });
       await sendTgMessage(chatId, '😴 *ቦቱ ለእረፍት ተዘግቷል (Sleep Mode ON)*\n\nሰርቨር ቢጠፋም እንኳ እርስዎ */open* እስካላሉ ድረስ ተዘግቶ ይቆያል።');
@@ -902,7 +910,8 @@ app.post('/webhook', async (req, res) => {
         await sendTgMessage(
           chatId,
           `🤝 *ጓደኞችዎን ይጋብዙና ቦነስ ያግኙ!*\n\n` +
-          `የጋበዙት ሰው ተመዝግቦ ቢያንስ *${MIN_DEPOSIT_FOR_BONUS} ብር* ሲያስገባ የ *${REFERRAL_BONUS} ብር* ቦነስ ወዲያውኑ ወደ ሒሳብዎ ይገባል!\n\n` +
+                  `የጋበዙት ሰው ቻናላችንን ሲቀላቀል የ *${REFERRAL_BONUS} ብር* ቦነስ ወዲያውኑ ወደ ሒሳብዎ ይገባል!\n\n` +
+
           `📊 *የእርስዎ የሪፈራል ሪፖርት:-*\n` +
           `👥 የተጋበዙ ሰዎች: *${totalInvited}*\n` +
           `✅ ቦነስ ያስገኙ: *${rewardedInvited}*\n` +
