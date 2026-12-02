@@ -692,15 +692,46 @@ app.post('/webhook', async (req, res) => {
       return res.sendStatus(200);
     }
 
-  if (text === '/users' && chatId === ADMIN_ID) {
-    const topUsers = await Wallet.find({}).sort({ balance: -1 }).limit(15);
-    let listMsg = `📋 *ከፍተኛ ሂሳብ ያላቸው 15 ተጫዋቾች:*\n\n`;
+    if (text === '/users' && chatId === ADMIN_ID) {
+    const topUsers = await Wallet.find({ userId: { $not: /^bot_/, $ne: 'SYSTEM_SLEEP' } }).sort({ balance: -1 }).limit(20);
+    let listMsg = `📋 *ከፍተኛ ሂሳብ ያላቸው 20 እውነተኛ ተጫዋቾች:*\n\n`;
     topUsers.forEach((u, i) => {
       listMsg += `${i + 1}. \`${u.userId}\` — *${u.balance} ብር*\n`;
     });
     await sendTgMessage(chatId, listMsg);
     return res.sendStatus(200);
   }
+
+  if (text.startsWith('/info ') && chatId === ADMIN_ID) {
+    const targetId = text.split(' ').at(1)?.trim();
+    if (!targetId) return res.sendStatus(200);
+    const uw = await Wallet.findOne({ userId: targetId });
+    if (!uw) {
+      await sendTgMessage(chatId, `⚠️ ተጫዋች \`${targetId}\` አልተገኘም።`);
+      return res.sendStatus(200);
+    }
+    let tgName = 'አልታወቀም';
+    try {
+      const r = await fetch('https://' + 'api.telegram.org' + '/bot' + process.env.BOT_TOKEN + '/getChat?chat_id=' + targetId);
+      const d = await r.json();
+      if (d.ok && d.result) {
+        tgName = [d.result.first_name, d.result.last_name].filter(Boolean).join(' ') + (d.result.username ? ` (@${d.result.username})` : '');
+      }
+    } catch (e) {}
+    const txs = await UsedTx.find({ userId: targetId }).sort({ createdAt: -1 });
+    const invitedCount = await Wallet.countDocuments({ referredBy: targetId });
+    const txList = txs.length > 0 ? txs.map(t => `\`${t.txId}\``).join(', ') : 'ምንም የለም';
+    const infoMsg = `🔍 *የተጫዋች ዝርዝር መረጃ*\n\n` +
+      `👤 ስም: *${tgName}*\n` +
+      `🆔 ID: \`${targetId}\`\n` +
+      `💰 ቀሪ ዋሌት: *${uw.balance} ብር*\n` +
+      `💳 ዲፖዚት አድርጓል?: *${uw.hasDeposited ? 'አዎ ✅' : 'አይ ❌'}*\n` +
+      `🧾 የገቡ Tx ID (${txs.length}): ${txList}\n` +
+      `👥 የጋበዛቸው ሰዎች: *${invitedCount}*`;
+    await sendTgMessage(chatId, infoMsg);
+    return res.sendStatus(200);
+  }
+
 
   if (text.startsWith('/broadcast ') && chatId === ADMIN_ID) {
     const broadcastMsg = text.slice(11).trim();
