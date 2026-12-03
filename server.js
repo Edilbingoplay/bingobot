@@ -40,6 +40,11 @@ const Wallet = mongoose.model('Wallet', walletSchema);
 const usedTxSchema = new mongoose.Schema({ txId: { type: String, required: true, unique: true }, userId: String, createdAt: { type: Date, default: Date.now } });
 const UsedTx = mongoose.model('UsedTx', usedTxSchema);
 const DeviceLock = mongoose.model('DeviceLock', new mongoose.Schema({ deviceId: { type: String, unique: true }, ownerUserId: String, createdAt: { type: Date, default: Date.now } }));
+const FinanceLog = mongoose.model('FinanceLog', new mongoose.Schema({ type: String, userId: String, amount: Number, createdAt: { type: Date, default: Date.now } }));
+
+
+
+  
 
 const userStates = new Map();
 const pendingDeposits = new Set();
@@ -540,14 +545,9 @@ app.post('/webhook', async (req, res) => {
             { $inc: { balance: REFERRAL_BONUS } },
             { new: true }
           );
-          if (inviterWallet) {
-            bonusNote = `\n🎁 ለጋባዡ (${targetWallet.referredBy}) የ *${REFERRAL_BONUS} ብር* ቦነስ ተሰጥቷል።`;
-            await sendTgMessage(targetWallet.referredBy, `🎉 የጋበዙት ተጫዋች ${amt} ብር ስላስገባ የ *${REFERRAL_BONUS} ብር* ሪፈራል ቦነስ አግኝተዋል!\n💰 አዲስ ሒሳብ: *${inviterWallet.balance} ብር*`);
-          }
-        }
-              if (amt >= 50) targetWallet.hasDeposited = true;
-
         await targetWallet.save();
+      await FinanceLog.create({ type: 'dep', userId: String(targetId), amount: amt }).catch(() => {});
+
         pendingDeposits.delete(targetId);
         await sendTgMessage(targetId, `🎉 *${amt} ብር* ወደ ዋሌትዎ ገብቷል!\n💰 አሁን ያለዎት ቀሪ ሒሳብ: *${targetWallet.balance} ብር*`, mainKeyboard);
         await fetch(`${tgApi}/editMessageText`, {
@@ -566,6 +566,7 @@ app.post('/webhook', async (req, res) => {
           } else if (action === 'app' && type === 'wd' && targetId && amt > 0) {
         pendingWithdrawals.delete(targetId);
                 await Wallet.updateOne({ userId: String(targetId) }, { $set: { firstWithdrawDone: true } });
+      await FinanceLog.create({ type: 'wd', userId: String(targetId), amount: amt }).catch(() => {});
 
         await sendTgMessage(targetId, `✅ የ *${amt} ብር* የገንዘብ ማውጫ ጥያቄዎ ተቀባይነት አግኝቶ በቴሌብር ተልኮልዎታል!`, mainKeyboard);
         await fetch(`${tgApi}/editMessageText`, {
@@ -715,6 +716,30 @@ app.post('/webhook', async (req, res) => {
       );
       return res.sendStatus(200);
     }
+  if (text === '/report' && chatId === ADMIN_ID) {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const logs = await FinanceLog.find({});
+    let tDep = 0, tWd = 0, wDep = 0, wWd = 0, aDep = 0, aWd = 0;
+    for (const l of logs) {
+      if (l.type === 'dep') {
+        aDep += l.amount;
+        if (l.createdAt >= sevenDaysAgo) wDep += l.amount;
+        if (l.createdAt >= startOfToday) tDep += l.amount;
+      } else if (l.type === 'wd') {
+        aWd += l.amount;
+        if (l.createdAt >= sevenDaysAgo) wWd += l.amount;
+        if (l.createdAt >= startOfToday) tWd += l.amount;
+      }
+    }
+    const rpt = `📊 *የገቢ እና ወጪ ሪፖርት (Edil Bingo)*\n\n` +
+      `📅 *የዛሬ (Today):*\n• ገቢ (Deposit): *${tDep} ብር*\n• ወጪ (Withdraw): *${tWd} ብር*\n• የተጣራ ትርፍ: *${tDep - tWd} ብር*\n\n` +
+      `📆 *የ 7 ቀናት (Last 7 Days):*\n• ገቢ (Deposit): *${wDep} ብር*\n• ወጪ (Withdraw): *${wWd} ብር*\n• የተጣራ ትርፍ: *${wDep - wWd} ብር*\n\n` +
+      `💰 *ጠቅላላ (All Time):*\n• ገቢ (Deposit): *${aDep} ብር*\n• ወጪ (Withdraw): *${aWd} ብር*\n• የተጣራ ትርፍ: *${aDep - aWd} ብር*`;
+    await sendTgMessage(chatId, rpt);
+    return res.sendStatus(200);
+  }
 
     if (text === '/users' && chatId === ADMIN_ID) {
     const topUsers = await Wallet.find({ userId: { $not: /^bot_/, $ne: 'SYSTEM_SLEEP' } }).sort({ balance: -1 }).limit(20);
