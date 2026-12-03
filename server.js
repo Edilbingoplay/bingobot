@@ -336,11 +336,19 @@ if (true) {
     }
 
       
-  } else if (room.phase === 'FINISHED') {
+    } else if (room.phase === 'FINISHED') {
     room.timer--;
-    if (room.timer <= 0) resetRoomToLobby();
+    if (room.timer <= 0) {
+      const sleepCheck = await Wallet.findOne({ userId: 'SYSTEM_SLEEP' }).catch(() => null);
+      if (sleepCheck && sleepCheck.firstWithdrawDone === true) {
+        room.timer = 5;
+        return;
+      }
+      resetRoomToLobby();
+    }
   }
 }, 1000);
+
 
 app.get('/api/game/state/:userId', async (req, res) => {
   const uid = String(req.params.userId || '');
