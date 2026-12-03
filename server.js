@@ -545,7 +545,7 @@ app.post('/webhook', async (req, res) => {
             { $inc: { balance: REFERRAL_BONUS } },
             { new: true }
           );}
-      }await targetWallet.save();
+      await targetWallet.save();
       await FinanceLog.create({ type: 'dep', userId: String(targetId), amount: amt }).catch(() => {});
 
         pendingDeposits.delete(targetId);
