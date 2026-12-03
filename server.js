@@ -545,6 +545,8 @@ app.post('/webhook', async (req, res) => {
               const preBal = targetWallet.balance - amt;
       const reqDep = preBal <= 300 ? 50 : preBal <= 500 ? 100 : preBal <= 700 ? 200 : 300;
       if (amt >= reqDep) targetWallet.hasDeposited = true;
+            const depBonus = amt >= 500 ? 200 : (amt >= 300 ? 100 : 0);
+            if (depBonus > 0) targetWallet.balance += depBonus;
 
         let bonusNote = '';
         if (amt >= MIN_DEPOSIT_FOR_BONUS && targetWallet.referredBy && !targetWallet.referralRewarded) {
@@ -558,7 +560,9 @@ app.post('/webhook', async (req, res) => {
       await FinanceLog.create({ type: 'dep', userId: String(targetId), amount: amt }).catch(() => {});
 
         pendingDeposits.delete(targetId);
-        await sendTgMessage(targetId, `🎉 *${amt} ብር* ወደ ዋሌትዎ ገብቷል!\n💰 አሁን ያለዎት ቀሪ ሒሳብ: *${targetWallet.balance} ብር*`, mainKeyboard);
+                  const depBonusMsg = depBonus > 0 ? `\n🎁 የዲፖዚት ቦነስ: *+${depBonus} ብር* ተጨምሮልዎታል!` : '';
+            await sendTgMessage(targetId, `🎉 *${amt} ብር* ወደ ዋሌትዎ ገብቷል!${depBonusMsg}\n💰 አሁን ያለዎት ቀሪ ሒሳብ: *${targetWallet.balance} ብር*`, mainKeyboard);
+
         await fetch(`${tgApi}/editMessageText`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
