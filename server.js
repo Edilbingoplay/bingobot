@@ -31,7 +31,8 @@ const walletSchema = new mongoose.Schema({
   
     referralRewarded: { type: Boolean, default: false },
   hasDeposited: { type: Boolean, default: false },
-  firstWithdrawDone: { type: Boolean, default: false }
+  firstWithdrawDone: { type: Boolean, default: false },    lastDailyBonus: { type: Number, default: 0 }
+
 
 });
 
@@ -503,7 +504,8 @@ const mainKeyboard = {
   keyboard: [
     [{ text: '🎮 ጨዋታ ጀምር (Play Bingo)' }],
     [{ text: '💰 ቀሪ ሒሳብ' }, { text: '💳 ገንዘብ አስገባ' }],
-        [{ text: '💸 ገንዘብ አውጣ' }, { text: '🤝 ሰው ጋብዝ (Invite)' }]
+        [{ text: '💸 ገንዘብ አውጣ' }, { text: '🤝 ሰው ጋብዝ (Invite)' }],
+      [{ text: '🎁 ዕለታዊ ቦነስ (Daily Bonus)' }]
 
   ],
   resize_keyboard: true
@@ -716,6 +718,24 @@ app.post('/webhook', async (req, res) => {
       );
       return res.sendStatus(200);
     }
+    if (text.includes('ዕለታዊ ቦነስ') || text === '/daily') {
+    const nowMs = Date.now();
+    const lastMs = Number(w.lastDailyBonus || 0);
+    const dayMs = 24 * 60 * 60 * 1000;
+    if (nowMs - lastMs < dayMs) {
+      const rem = dayMs - (nowMs - lastMs);
+      const hrs = Math.floor(rem / (60 * 60 * 1000));
+      const mins = Math.floor((rem % (60 * 60 * 1000)) / (60 * 1000));
+      await sendTgMessage(chatId, `⏳ *የዛሬውን ዕለታዊ ቦነስ ቀድመው ወስደዋል!*\n\nእባክዎ ከ *${hrs} ሰዓት ከ ${mins} ደቂቃ* በኋላ ተመልሰው ይውሰዱ።`, mainKeyboard);
+      return res.sendStatus(200);
+    }
+    w.balance += 5;
+    w.lastDailyBonus = nowMs;
+    await w.save();
+    await sendTgMessage(chatId, `🎁 *እንኳን ደስ አለዎት! የዛሬውን 5 ብር ዕለታዊ ቦነስ አግኝተዋል!*\n\n💰 አዲስ ቀሪ ሒሳብዎ: *${w.balance} ብር*`, mainKeyboard);
+    return res.sendStatus(200);
+  }
+
     if (text === '/report' && String(chatId) === String(ADMIN_ID)) {
 
     const now = new Date();
