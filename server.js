@@ -370,6 +370,8 @@ app.get('/api/game/state/:userId', async (req, res) => {
     if (info.userId === uid) myCartelas.push(cid);
   }
   const playersCount = room.lockedCartelas.size;
+    const sleepCheck = await Wallet.findOne({ userId: 'SYSTEM_SLEEP' }).catch(() => null);
+    const isMaint = Boolean(sleepCheck && sleepCheck.firstWithdrawDone === true);
 
 
   res.json({
@@ -383,7 +385,9 @@ app.get('/api/game/state/:userId', async (req, res) => {
     playersCount: playersCount,
     winner: room.winner,
     winners: room.winners,
-    balance: w.balance
+    balance: w.balance,
+          maintenance: isMaint
+
   });
   
 
