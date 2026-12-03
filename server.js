@@ -528,6 +528,10 @@ app.post('/webhook', async (req, res) => {
       if (action === 'app' && type === 'dep' && targetId && amt > 0) {
         const targetWallet = await getWallet(targetId);
         targetWallet.balance += amt;
+              const preBal = targetWallet.balance - amt;
+      const reqDep = preBal <= 300 ? 50 : preBal <= 500 ? 100 : preBal <= 700 ? 200 : 300;
+      if (amt >= reqDep) targetWallet.hasDeposited = true;
+
         let bonusNote = '';
         if (amt >= MIN_DEPOSIT_FOR_BONUS && targetWallet.referredBy && !targetWallet.referralRewarded) {
           targetWallet.referralRewarded = true;
@@ -977,15 +981,16 @@ app.post('/webhook', async (req, res) => {
         return res.sendStatus(200);
       }
 
-         const isNewBonusUser = (w.hasDeposited === false);
-      if (isNewBonusUser) {
-        await sendTgMessage(
-          chatId,
-          `⚠️ *በነፃ ቦነስ ያሸነፉትን ገንዘብ ወጪ ለማድረግ መጀመሪያ ቢያንስ 50 ብር ዲፖዚት (ገንዘብ ማስገባት) ያስፈልግዎታል!*\n\n💡 50 ብር ካስገቡ በኋላ 50 ብር በዋሌትዎ ተቀማጭ ሆኖ ከዚያ በላይ ያለውን ቀሪ ሒሳብ (ከ100 ብር ጀምሮ) ማውጣት ይችላሉ።`,
-          mainKeyboard
-        );
-        return res.sendStatus(200);
-      }
+          const reqDep = w.balance <= 300 ? 50 : w.balance <= 500 ? 100 : w.balance <= 700 ? 200 : 300;
+    if (w.hasDeposited === false) {
+      await sendTgMessage(
+        chatId,
+        `⚠️ *በነፃ ቦነስ ያሸነፉትን ገንዘብ ወጪ ለማድረግ መጀመሪያ ቢያንስ ${reqDep} ብር ዲፖዚት (ገንዘብ ማስገባት) ያስፈልግዎታል!*\n\n💰 የአሁን ቀሪ ሂሳብዎ: *${w.balance} ብር*\n📌 የሚጠየቅ ዝቅተኛ ዲፖዚት: *${reqDep} ብር*\n\n💡 *${reqDep} ብር* ካስገቡ በኋላ 50 ብር በዋሌትዎ ተቀማጭ ሆኖ ከዚያ በላይ ያለውን ቀሪ ሒሳብ (ከ100 ብር ጀምሮ) ማውጣት ይችላሉ::`,
+        mainKeyboard
+      );
+      return res.sendStatus(200);
+    }
+
 
       const reserve = (w.hasDeposited === true && !w.firstWithdrawDone) ? 50 : 0;
       const maxWithdrawable = w.balance - reserve;
