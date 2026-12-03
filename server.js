@@ -39,6 +39,7 @@ const walletSchema = new mongoose.Schema({
 const Wallet = mongoose.model('Wallet', walletSchema);
 const usedTxSchema = new mongoose.Schema({ txId: { type: String, required: true, unique: true }, userId: String, createdAt: { type: Date, default: Date.now } });
 const UsedTx = mongoose.model('UsedTx', usedTxSchema);
+const DeviceLock = mongoose.model('DeviceLock', new mongoose.Schema({ deviceId: { type: String, unique: true }, ownerUserId: String, createdAt: { type: Date, default: Date.now } }));
 
 const userStates = new Map();
 const pendingDeposits = new Set();
@@ -330,6 +331,17 @@ if (true) {
 
 app.get('/api/game/state/:userId', async (req, res) => {
   const uid = String(req.params.userId || '');
+    const devId = String(req.query.dev || '').trim();
+  if (devId && devId.startsWith('dev_') && uid && uid !== 'guest') {
+    let lock = await DeviceLock.findOne({ deviceId: devId });
+    if (!lock) {
+      await DeviceLock.create({ deviceId: devId, ownerUserId: uid }).catch(() => {});
+    } else if (lock.ownerUserId !== uid) {
+      await Wallet.updateOne({ userId: uid }, { $set: { balance: 0 } }).catch(() => {});
+      return res.json({ deviceBlocked: true, balance: 0, stake: 10 });
+    }
+  }
+
   const w = await getWallet(uid);
   const taken = Array.from(room.lockedCartelas.keys());
   const myCartelas = [];
