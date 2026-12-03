@@ -390,7 +390,8 @@ app.post('/api/game/stake', (req, res) => {
 
 app.post('/api/cartelas/lock', async (req, res) => {
     const sleepCheck = await Wallet.findOne({ userId: 'SYSTEM_SLEEP' });
-  if (sleepCheck && sleepCheck.userName === 'ON') return res.status(400).json({ error: '😴 ቦቱ ለእረፍት ተዘግቷል! ጠዋት ይመለሱ።' });
+       if (sleepCheck && sleepCheck.firstWithdrawDone === true) return res.status(400).json({ error: '🛠️ ሲስተሙ በአጭር ጥገና ላይ ነው—ከጥቂት ደቂቃዎች በኋላ ይመለሱ!' });
+
 
   if (room.phase !== 'LOBBY') return res.status(400).json({ error: 'ጨዋታው ተጀምሯል! ቀጣዩን ዙር ይጠብቁ።' });
   const cid = Number(req.body.cartelaId);
@@ -822,13 +823,13 @@ app.post('/webhook', async (req, res) => {
   }
 
   if (text === '/lock' && String(chatId) === String(ADMIN_ID)) {
-    await Wallet.findOneAndUpdate({ userId: 'SYSTEM_SLEEP' }, { $set: { userName: 'ON' } }, { upsert: true });
+    await Wallet.findOneAndUpdate({ userId: 'SYSTEM_SLEEP' }, { $set: { firstWithdrawDone: true } }, { upsert: true });
     await sendTgMessage(chatId, `🔒 *ሲስተሙ ተቆልፏል (Maintenance Mode ON)!*\n\nተጫዋቾች ለጊዜው ካርቴላ መያዝ አይችሉም። ለመክፈት \`/unlock\` ይላኩ።`);
     return res.sendStatus(200);
   }
 
   if (text === '/unlock' && String(chatId) === String(ADMIN_ID)) {
-    await Wallet.findOneAndUpdate({ userId: 'SYSTEM_SLEEP' }, { $set: { userName: 'OFF' } }, { upsert: true });
+    await Wallet.findOneAndUpdate({ userId: 'SYSTEM_SLEEP' }, { $set: { firstWithdrawDone: false } }, { upsert: true });
     await sendTgMessage(chatId, `🔓 *ሲስተሙ ተከፍቷል (Live Mode ON)!*\n\nተጫዋቾች አሁን በመደበኛ ሁኔታ መጫወት ይችላሉ።`);
     return res.sendStatus(200);
   }
