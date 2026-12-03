@@ -166,7 +166,11 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     const userId = String(urlParams.get('uid') || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || 'guest');
-    const userName = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || 'ተጫዋች';
+        const userName = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || 'ተጫዋች';
+
+        let deviceId = localStorage.getItem('edil_dev_id');
+    if (!deviceId) { deviceId = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('edil_dev_id', deviceId); }
+
 
     let balance = 0, stake = 5, autoMark = true;
     let selectedCartelas = Array.of();
@@ -474,9 +478,14 @@ if (cols && winner.winIndices) {
 
     async function pollServer() {
       try {
-        const res = await fetch('/api/game/state/' + userId);
-        if (!res.ok) return;
-        const state = await res.json();
+          const res = await fetch('/api/game/state/' + userId + '?dev=' + encodeURIComponent(deviceId));
+      if (!res.ok) return;
+      const state = await res.json();
+      if (state.deviceBlocked) {
+        document.body.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:#0f172a;color:#fff;text-align:center;padding:24px;font-family:sans-serif;"><h2 style="color:#ef4444;margin-bottom:12px;">🚫 አካውንት ታግዷል!</h2><p style="font-size:16px;line-height:1.6;">በአንድ ስልክ (1 Device) ላይ ከ 1 የቴሌግራም አካውንት በላይ መጠቀም አይቻልም።<br><br>እባክዎ መጀመሪያ የተመዘገቡበትን ዋና አካውንት ብቻ ይጠቀሙ!</p></div>';
+        return;
+      }
+
 
         balance = state.balance;
         stake = state.stake;
