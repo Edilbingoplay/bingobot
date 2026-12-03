@@ -544,8 +544,8 @@ app.post('/webhook', async (req, res) => {
             { userId: targetWallet.referredBy },
             { $inc: { balance: REFERRAL_BONUS } },
             { new: true }
-          );
-        await targetWallet.save();
+          );}
+      }await targetWallet.save();
       await FinanceLog.create({ type: 'dep', userId: String(targetId), amount: amt }).catch(() => {});
 
         pendingDeposits.delete(targetId);
@@ -716,7 +716,8 @@ app.post('/webhook', async (req, res) => {
       );
       return res.sendStatus(200);
     }
-  if (text === '/report' && chatId === ADMIN_ID) {
+    if (text === '/report' && String(chatId) === String(ADMIN_ID)) {
+
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
