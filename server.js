@@ -776,6 +776,39 @@ app.post('/webhook', async (req, res) => {
       return res.sendStatus(200);
     }
   }
+  if (text === '/codes' && String(chatId) === String(ADMIN_ID)) {
+    const codes = await PromoCode.find({}).sort({ createdAt: -1 });
+    if (!codes.length) {
+      await sendTgMessage(chatId, `🎟️ ምንም የተፈጠረ ፕሮሞ ኮድ የለም።`);
+      return res.sendStatus(200);
+    }
+    let msg = `🎟️ *ያሉ ፕሮሞ ኮዶች ዝርዝር:*\n\n`;
+    for (const c of codes) {
+      msg += `• \`${c.code}\` — *${c.amount} ብር* (${c.usedBy.length}/${c.maxUses} ሰዎች ተጠቅመዋል)\n`;
+    }
+    msg += `\nለማጥፋት: \`/delcode ኮድ\``;
+    await sendTgMessage(chatId, msg);
+    return res.sendStatus(200);
+  }
+
+  if (text.startsWith('/delcode ') && String(chatId) === String(ADMIN_ID)) {
+    const code = text.replace('/delcode ', '').trim().toUpperCase();
+    const del = await PromoCode.findOneAndDelete({ code });
+    await sendTgMessage(chatId, del ? `🗑️ ፕሮሞ ኮድ \`${code}\` ተሰርዟል!` : `⚠️ ኮድ \`${code}\` አልተገኘም።`);
+    return res.sendStatus(200);
+  }
+
+  if (text === '/lock' && String(chatId) === String(ADMIN_ID)) {
+    await Wallet.findOneAndUpdate({ userId: 'SYSTEM_SLEEP' }, { $set: { userName: 'ON' } }, { upsert: true });
+    await sendTgMessage(chatId, `🔒 *ሲስተሙ ተቆልፏል (Maintenance Mode ON)!*\n\nተጫዋቾች ለጊዜው ካርቴላ መያዝ አይችሉም። ለመክፈት \`/unlock\` ይላኩ።`);
+    return res.sendStatus(200);
+  }
+
+  if (text === '/unlock' && String(chatId) === String(ADMIN_ID)) {
+    await Wallet.findOneAndUpdate({ userId: 'SYSTEM_SLEEP' }, { $set: { userName: 'OFF' } }, { upsert: true });
+    await sendTgMessage(chatId, `🔓 *ሲስተሙ ተከፍቷል (Live Mode ON)!*\n\nተጫዋቾች አሁን በመደበኛ ሁኔታ መጫወት ይችላሉ።`);
+    return res.sendStatus(200);
+  }
 
     if (text === '/report' && String(chatId) === String(ADMIN_ID)) {
 
