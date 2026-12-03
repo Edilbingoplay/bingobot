@@ -42,6 +42,7 @@ const usedTxSchema = new mongoose.Schema({ txId: { type: String, required: true,
 const UsedTx = mongoose.model('UsedTx', usedTxSchema);
 const DeviceLock = mongoose.model('DeviceLock', new mongoose.Schema({ deviceId: { type: String, unique: true }, ownerUserId: String, createdAt: { type: Date, default: Date.now } }));
 const FinanceLog = mongoose.model('FinanceLog', new mongoose.Schema({ type: String, userId: String, amount: Number, createdAt: { type: Date, default: Date.now } }));
+const PromoCode = mongoose.model('PromoCode', new mongoose.Schema({ code: { type: String, unique: true }, amount: Number, maxUses: Number, usedBy: [String], createdAt: { type: Date, default: Date.now } }));
 
 
 
@@ -734,6 +735,40 @@ app.post('/webhook', async (req, res) => {
     await w.save();
     await sendTgMessage(chatId, `🎁 *እንኳን ደስ አለዎት! የዛሬውን 5 ብር ዕለታዊ ቦነስ አግኝተዋል!*\n\n💰 አዲስ ቀሪ ሒሳብዎ: *${w.balance} ብር*`, mainKeyboard);
     return res.sendStatus(200);
+  }
+  if (text.startsWith('/newcode ') && String(chatId) === String(ADMIN_ID)) {
+    const p = text.trim().split(/\s+/);
+    const code = String(p[1] || '').toUpperCase();
+    const amount = Number(p[2]);
+    const maxUses = Number(p[3]);
+    if (!code || isNaN(amount) || amount <= 0 || isNaN(maxUses) || maxUses <= 0) {
+      await sendTgMessage(chatId, `⚠️ ትክክለኛ አጻጻፍ:\n\`/newcode ኮድ ብር የሰው_ብዛት\`\nምሳሌ: \`/newcode EDIL20 20 15\``);
+      return res.sendStatus(200);
+    }
+    await PromoCode.findOneAndUpdate({ code }, { $set: { amount, maxUses, usedBy: [] } }, { upsert: true });
+    await sendTgMessage(chatId, `🎟️ *አዲስ ፕሮሞ ኮድ ተፈጥሯል!*\n\n• ኮድ: \`${code}\`\n• ሽልማት: *${amount} ብር*\n• ለመጀመሪያዎቹ: *${maxUses} ሰዎች*\n\nይህንን ኮድ ቻናልዎ ላይ መለጠፍ ይችላሉ!`);
+    return res.sendStatus(200);
+  }
+
+  const cleanCode = text.trim().toUpperCase();
+  if (/^[A-Z0-9]{4,15}$/.test(cleanCode)) {
+    const promo = await PromoCode.findOne({ code: cleanCode });
+    if (promo) {
+      if (promo.usedBy.includes(String(chatId))) {
+        await sendTgMessage(chatId, `⚠️ ይህንን ፕሮሞ ኮድ (\`${cleanCode}\`) ቀድመው ተጠቅመውበታል!`, mainKeyboard);
+        return res.sendStatus(200);
+      }
+      if (promo.usedBy.length >= promo.maxUses) {
+        await sendTgMessage(chatId, `❌ ይቅርታ! የዚህ ፕሮሞ ኮድ (\`${cleanCode}\`) የመጠቀሚያ ገደብ (${promo.maxUses} ሰዎች) አልቋል!`, mainKeyboard);
+        return res.sendStatus(200);
+      }
+      promo.usedBy.push(String(chatId));
+      await promo.save();
+      w.balance += promo.amount;
+      await w.save();
+      await sendTgMessage(chatId, `🎉 *እንኳን ደስ አለዎት! ፕሮሞ ኮድ (${cleanCode}) ተቀባይነት አግኝቷል!*\n\n🎁 የተጨመረ ቦነስ: *${promo.amount} ብር*\n💰 አዲስ ቀሪ ሒሳብዎ: *${w.balance} ብር*`, mainKeyboard);
+      return res.sendStatus(200);
+    }
   }
 
     if (text === '/report' && String(chatId) === String(ADMIN_ID)) {
