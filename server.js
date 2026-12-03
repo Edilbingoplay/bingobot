@@ -512,7 +512,8 @@ const mainKeyboard = {
     [{ text: '🎮 ጨዋታ ጀምር (Play Bingo)' }],
     [{ text: '💰 ቀሪ ሒሳብ' }, { text: '💳 ገንዘብ አስገባ' }],
         [{ text: '💸 ገንዘብ አውጣ' }, { text: '🤝 ሰው ጋብዝ (Invite)' }],
-      [{ text: '🎁 ዕለታዊ ቦነስ (Daily Bonus)' }]
+         [{ text: '🎁 ዕለታዊ ቦነስ (Daily Bonus)' }, { text: '👤 የእኔ መረጃ (My Stats)' }]
+   
 
   ],
   resize_keyboard: true
@@ -746,6 +747,24 @@ app.post('/webhook', async (req, res) => {
     await sendTgMessage(chatId, `🎁 *እንኳን ደስ አለዎት! የዛሬውን 5 ብር ዕለታዊ ቦነስ አግኝተዋል!*\n\n💰 አዲስ ቀሪ ሒሳብዎ: *${w.balance} ብር*`, mainKeyboard);
     return res.sendStatus(200);
   }
+    if (text.includes('የእኔ መረጃ') || text === '/mystats') {
+    const invitedCount = await Wallet.countDocuments({ referredBy: String(chatId) });
+    const reqDep = w.balance <= 300 ? 50 : w.balance <= 500 ? 100 : w.balance <= 700 ? 200 : 300;
+    const depStatus = w.hasDeposited
+      ? '✅ ዲፖዚት አድርገዋል (ገንዘብ ማውጣት ይችላሉ)'
+      : `⚠️ ገንዘብ ለማውጣት ቢያንስ *${reqDep} ብር* ዲፖዚት ያስፈልግዎታል`;
+    await sendTgMessage(
+      chatId,
+      `👤 *የእኔ መረጃ (My Stats)*\n\n` +
+      `🆔 *መለያ ቁጥር (ID):* \`${chatId}\`\n` +
+      `💰 *ቀሪ ሒሳብ:* *${w.balance} ብር*\n` +
+      `🤝 *የጋበዟቸው ሰዎች:* *${invitedCount} ሰዎች*\n` +
+      `💳 *የወጪ ሁኔታ:* ${depStatus}`,
+      mainKeyboard
+    );
+    return res.sendStatus(200);
+  }
+
   if (text.startsWith('/newcode ') && String(chatId) === String(ADMIN_ID)) {
     const p = text.trim().split(/\s+/);
     const code = String(p[1] || '').toUpperCase();
