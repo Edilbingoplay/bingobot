@@ -485,6 +485,10 @@ if (cols && winner.winIndices) {
         document.body.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:#0f172a;color:#fff;text-align:center;padding:24px;font-family:sans-serif;"><h2 style="color:#ef4444;margin-bottom:12px;">🚫 አካውንት ታግዷል!</h2><p style="font-size:16px;line-height:1.6;">በአንድ ስልክ (1 Device) ላይ ከ 1 የቴሌግራም አካውንት በላይ መጠቀም አይቻልም።<br><br>እባክዎ መጀመሪያ የተመዘገቡበትን ዋና አካውንት ብቻ ይጠቀሙ!</p></div>';
         return;
       }
+      if (state.maintenance) {
+        document.body.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:#0f172a;color:#fff;text-align:center;padding:24px;font-family:sans-serif;"><h2 style="color:#fbbf24;margin-bottom:12px;">🛠️ ሲስተሙ በጥገና ላይ ነው!</h2><p style="font-size:15px;line-height:1.6;color:#e5e7eb;">ውድ የ Edil Bingo ተጫዋቾች፤ በሲስተማችን ላይ አጭር ማሻሻያ እያደረግን ስለሆነ ጨዋታው ለጊዜው ቆሟል።<br><br>እባክዎ ከጥቂት ደቂቃዎች በኋላ ተመልሰው ይሞክሩ!</p></div>';
+        return;
+      }
 
 
         balance = state.balance;
