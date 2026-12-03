@@ -279,15 +279,21 @@ if (true) {
                   splitNote + '*' + share + ' ብር* ወደ ዋሌትዎ ገብቷል!\n💰 አዲስ ቀሪ ሒሳብ: *' + wallet.balance + ' ብር*'
                 );
                 const ADMIN_ID = process.env.ADMIN_ID || '8334791462';
-                await sendTgMessage(
-                  ADMIN_ID,
-                  '🏆 *ቢንጎ ተዘግቷል - አዲስ አሸናፊ!*\n\n' +
-                  '👤 *ስም:* ' + rw.info.userName + '\n' +
-                  '🆔 *መለያ ቁጥር (ID):* `' + rw.info.userId + '`\n' +
-                  '🎫 *ካርቴላ:* #' + rw.cid + '\n' +
-                  '💰 *ያሸነፈው ብር:* ' + share + ' ብር\n' +
-                  '💳 *አዲስ ቀሪ ሒሳብ:* ' + wallet.balance + ' ብር'
-                );
+                            const isHighAlert = (share >= 300 || wallet.balance >= 800);
+                        const alertHeader = isHighAlert
+                            ? '🚨🚨 *የደህንነት ማንቂያ (HIGH ALERT)!* 🚨🚨\n\n'
+                            : '🏆 *ቢንጎ ተዘግቷል - አዲስ አሸናፊ!*\n\n';
+                        const depTag = wallet.hasDeposited ? '✅ በዲፖዚት' : '⚠️ በነፃ ቦነስ';
+                        await sendTgMessage(
+                            ADMIN_ID,
+                            alertHeader +
+                            '👤 *ስም:* ' + rw.info.userName + '\n' +
+                            '🆔 *መለያ ቁጥር (ID):* `' + rw.info.userId + '`\n' +
+                            '🎫 *ካርቴላ:* #' + rw.cid + '\n' +
+                            '💰 *ያሸነፈው ብር:* ' + share + ' ብር\n' +
+                            '💳 *አዲስ ቀሪ ሒሳብ:* ' + wallet.balance + ' ብር (' + depTag + ')'
+                        );
+  
               }
             }
             room.winner = room.winners.at(0);
