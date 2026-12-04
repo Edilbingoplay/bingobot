@@ -445,6 +445,7 @@ app.post('/api/cartelas/lock', async (req, res) => {
   const uid = String(req.body.userId || '');
   const userName = String(req.body.userName || 'ተጫዋች');
   if (!cid || !uid) return res.status(400).json({ error: 'Invalid' });
+    if (!verifyTelegramUser(req.headers['x-tg-init-data'], uid)) return res.status(401).json({ error: 'Unauthorized' });
 
   if (room.lockedCartelas.has(cid)) {
 
