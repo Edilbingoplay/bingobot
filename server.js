@@ -1,6 +1,27 @@
 const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
+const crypto = require('crypto');
+function verifyTelegramUser(initData, claimedUserId) {
+  if (!initData || !process.env.BOT_TOKEN) return false;
+  try {
+    const params = new URLSearchParams(initData);
+    const hash = params.get('hash');
+    if (!hash) return false;
+    params.delete('hash');
+    const dataCheckString = Array.from(params.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `${k}=${v}`)
+      .join('\n');
+    const secretKey = crypto.createHmac('sha256', 'WebAppData').update(process.env.BOT_TOKEN).digest();
+    const expectedHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
+    if (expectedHash !== hash) return false;
+    const userObj = JSON.parse(params.get('user') || '{}');
+    return String(userObj.id) === String(claimedUserId);
+  } catch (e) {
+    return false;
+  }
+}
 
 const app = express();
 app.use(cors());
