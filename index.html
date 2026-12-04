@@ -170,6 +170,12 @@
 
         let deviceId = localStorage.getItem('edil_dev_id');
     if (!deviceId) { deviceId = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('edil_dev_id', deviceId); }
+      const tgInitData = (tg && tg.initData) ? tg.initData : '';
+      const _origFetch = window.fetch;
+      window.fetch = function(url, opts = {}) {
+        opts.headers = Object.assign({}, opts.headers || {}, { 'x-tg-init-data': tgInitData });
+        return _origFetch(url, opts);
+      };
 
 
     let balance = 0, stake = 5, autoMark = true;
