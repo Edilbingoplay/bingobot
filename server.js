@@ -104,13 +104,23 @@ function resetRoomToLobby() {
 }
 
 const BOT_NAMES = [
-  'Dawit_M', 'ናሆም', 'Henok', 'አለኸኝ', 'Bereket',
+  'Dawit_M', 'ናሆም', 'Henok_A', 'አለኸኝ', 'Bereket',
   'ሳሙኤል', 'Mikiyas', 'Robel_10', 'ዮሐንስ', 'Abebe',
   'ብሩክ', 'Kidus', 'Goytom', 'ዳንኤል', 'Eyob_B',
-  'ታሪኩ', 'Natnael', 'Henok', 'ኤርሚያስ', 'Yonas',
-  'መስፍን', 'Solomon', 'kalkidan', 'ቢኒያም', 'Temesgen',
-  'Abel_K', 'ፍቅሩ', 'Fanuel', 'አማኑኤል', 'Surafel'
+  'ታሪኩ', 'Natnael', 'ኤርሚያስ', 'Yonas', 'መስፍን',
+  'Solomon', 'ቢኒያም', 'Temesgen', 'Abel_K', 'ፍቅሩ',
+  'Fanuel', 'አማኑኤል', 'Surafel', 'ዘላለም', 'Tesfaye',
+  'ሀብታሙ', 'Ermias_T', 'ገብሬ', 'Biniam_S', 'ተክሌ',
+  'Yared', 'ጌታቸው', 'Kaleb', 'አብርሃም', 'Sami_G',
+  'መኮንን', 'Henok_B', 'ታደሰ', 'Nahom_K', 'ፋሲል',
+  'ሀጎስ', 'Haftom', 'ብርሃነ', 'Kibrom_T', 'ተስፋይ',
+  'Mebrahtu', 'አረጋዊ', 'Tsegay_G', 'መዝገበ', 'Weldu',
+  'ገብረመድህን', 'Filmon', 'ሃይለ', 'Berhe_A', 'ገብረኪዳን',
+  'Bikila', 'ቶሎሳ', 'Gemechu', 'ጫላ', 'Bekele_T',
+  'ለማ', 'Girma_A', 'ፈይሳ', 'Dereje', 'Abdi_M',
+  'ታምራት', 'ደሳለኝ', 'Chala_K', 'Obsa', 'ጎሳዬ'
 ];
+
 
 
 function getBotCartelaGrid(cartelaId) {
@@ -221,9 +231,9 @@ setInterval(async () => {
     if (true) {
 
       room.timer--;
-      if ((room.lockedCartelas.size - realPlayers) < 30 && Math.random() < 0.55) {
+      if ((room.lockedCartelas.size - realPlayers) < 60 && Math.random() < 0.85) {
 
-        const cid = Math.floor(Math.random() * 100) + 1;
+        const cid = Math.floor(Math.random() * 350) + 1;
         if (!room.lockedCartelas.has(cid)) {
           const bName = BOT_NAMES.at(Math.floor(Math.random() * BOT_NAMES.length));
           room.lockedCartelas.set(cid, { userId: 'bot_' + cid, userName: bName, isBot: true });
