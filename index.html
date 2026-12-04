@@ -483,10 +483,8 @@ if (cols && winner.winIndices) {
           const res = await fetch('/api/game/state/' + userId + '?dev=' + encodeURIComponent(deviceId));
       if (!res.ok) return;
       const state = await res.json();
-      if (state.deviceBlocked) {
-        document.body.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:#0f172a;color:#fff;text-align:center;padding:24px;font-family:sans-serif;"><h2 style="color:#ef4444;margin-bottom:12px;">🚫 አካውንት ታግዷል!</h2><p style="font-size:16px;line-height:1.6;">በአንድ ስልክ (1 Device) ላይ ከ 1 የቴሌግራም አካውንት በላይ መጠቀም አይቻልም።<br><br>እባክዎ መጀመሪያ የተመዘገቡበትን ዋና አካውንት ብቻ ይጠቀሙ!</p></div>';
-        return;
-      }
+      
+        
       if (state.maintenance) {
             document.body.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:#0f172a;color:#fff;text-align:center;padding:24px;font-family:sans-serif;"><h2 style="color:#fbbf24;margin-bottom:12px;">⏸️ ጨዋታው ለአጭር እረፍት ቆሟል!</h2><p style="font-size:15px;line-height:1.6;color:#e5e7eb;">ውድ የ Edil Bingo ተጫዋቾች፤ ጨዋታው ለአጭር ጊዜ እረፍት ተዘግቷል።<br><br>እባክዎ ከጥቂት ሰዓታት በኋላ ተመልሰው ይጫወቱ!</p><a href="https://t.me' + 'EdilBingosSupport" target="_blank" style="margin-top:18px;background:#22c55e;color:#fff;text-decoration:none;padding:12px 24px;border-radius:10px;font-weight:bold;font-size:14px;width:85%;max-width:280px;">💬 በቦቱ ይጠይቁ</a><a href="tel:0984960995" style="margin-top:10px;background:#3b82f6;color:#fff;text-decoration:none;padding:12px 24px;border-radius:10px;font-weight:bold;font-size:14px;width:85%;max-width:280px;">📞 ይደውሉ: 0984960995</a></div>';
 
