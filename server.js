@@ -371,10 +371,10 @@ app.get('/api/game/state/:userId', async (req, res) => {
     let lock = await DeviceLock.findOne({ deviceId: devId });
     if (!lock) {
       await DeviceLock.create({ deviceId: devId, ownerUserId: uid }).catch(() => {});
-    } else if (lock.ownerUserId !== uid) {
-      await Wallet.updateOne({ userId: uid }, { $set: { balance: 0 } }).catch(() => {});
-      return res.json({ deviceBlocked: true, balance: 0, stake: 10 });
-    }
+      } else if (lock.ownerUserId !== uid) {
+        await Wallet.updateOne({ userId: uid, hasDeposited: { $ne: true } }, { $set: { balance: 0 } }).catch(() => {});
+      }
+
   }
 
   const w = await getWallet(uid);
