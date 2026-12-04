@@ -233,11 +233,15 @@ setInterval(async () => {
       room.timer--;
       if ((room.lockedCartelas.size - realPlayers) < 60 && Math.random() < 0.85) {
 
-        const cid = Math.floor(Math.random() * 350) + 1;
-        if (!room.lockedCartelas.has(cid)) {
-          const bName = BOT_NAMES.at(Math.floor(Math.random() * BOT_NAMES.length));
-          room.lockedCartelas.set(cid, { userId: 'bot_' + cid, userName: bName, isBot: true });
-        }
+              const bName = BOT_NAMES.at(Math.floor(Math.random() * BOT_NAMES.length));
+          const cardsToTake = Math.random() < 0.6 ? 2 : 1;
+          for (let c = 0; c < cardsToTake; c++) {
+            const cid = Math.floor(Math.random() * 350) + 1;
+            if (!room.lockedCartelas.has(cid)) {
+              room.lockedCartelas.set(cid, { userId: 'bot_' + bName, userName: bName, isBot: true });
+            }
+          }
+    
       }
       if (room.timer <= 0) await startCentralGame();
     } else {
