@@ -929,45 +929,7 @@ app.post('/webhook', async (req, res) => {
     await sendTgMessage(chatId, rpt);
     return res.sendStatus(200);
   }
-if (text.startsWith('/user') && String(chatId) === String(ADMIN_ID)) {
-  const targetId = text.trim().split(/\s+/)[1];
-  if (!targetId) {
-    await sendTgMessage(chatId, '⚠️ አጠቃቀም: `/user USER_ID`\nምሳሌ: `/user 9032997777`');
-    return res.sendStatus(200);
-  }
 
-  const uw = await Wallet.findOne({ userId: String(targetId) });
-  if (!uw) {
-    await sendTgMessage(chatId, `⚠️ ተጫዋች \`${targetId}\` አልተገኘም።`);
-    return res.sendStatus(200);
-  }
-
-  let tgName = 'አልታወቀም';
-  try {
-    const r = await fetch('https://api.telegram.org/bot' + process.env.BOT_TOKEN + '/getChat?chat_id=' + targetId);
-    const d = await r.json();
-    if (d.ok && d.result) {
-      tgName = [d.result.first_name, d.result.last_name].filter(Boolean).join(' ') +
-        (d.result.username ? ` (@${d.result.username})` : '');
-    }
-  } catch (e) {}
-
-  const txs = await UsedTx.find({ userId: String(targetId) }).sort({ createdAt: -1 });
-  const invitedCount = await Wallet.countDocuments({ referredBy: String(targetId) });
-  const txList = txs.length > 0 ? txs.map((t) => `\`${t.txId}\``).join(', ') : 'ምንም የለም';
-
-  await sendTgMessage(
-    chatId,
-    `🔍 *የተጫዋች መረጃ (/user)*\n\n` +
-    `👤 ስም: *${tgName}*\n` +
-    `🆔 ID: \`${targetId}\`\n` +
-    `💰 ቀሪ ዋሌት: *${uw.balance} ብር*\n` +
-    `💳 ዲፖዚት አድርጓል?: *${uw.hasDeposited ? 'አዎ ✅' : 'አይ ❌'}*\n` +
-    `🧾 የገቡ Tx ID (${txs.length}): ${txList}\n` +
-    `👥 የጋበዛቸው ሰዎች: *${invitedCount}*`
-  );
-  return res.sendStatus(200);
-}
 
     if (text === '/users' && chatId === ADMIN_ID) {
     const topUsers = await Wallet.find({ userId: { $not: /^bot_/, $ne: 'SYSTEM_SLEEP' } }).sort({ balance: -1 }).limit(20);
