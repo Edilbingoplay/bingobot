@@ -64,6 +64,28 @@ const UsedTx = mongoose.model('UsedTx', usedTxSchema);
 const DeviceLock = mongoose.model('DeviceLock', new mongoose.Schema({ deviceId: { type: String, unique: true }, ownerUserId: String, createdAt: { type: Date, default: Date.now } }));
 const FinanceLog = mongoose.model('FinanceLog', new mongoose.Schema({ type: String, userId: String, amount: Number, createdAt: { type: Date, default: Date.now } }));
 const PromoCode = mongoose.model('PromoCode', new mongoose.Schema({ code: { type: String, unique: true }, amount: Number, maxUses: Number, usedBy: [String], createdAt: { type: Date, default: Date.now } }));
+const eventSchema = new mongoose.Schema({
+  userId: { type: String, index: true },
+  username: { type: String, default: '' },
+  eventType: { type: String, required: true, index: true },
+  meta: { type: mongoose.Schema.Types.Mixed, default: {} },
+  createdAt: { type: Date, default: Date.now, index: true }
+});
+
+const AnalyticsEvent = mongoose.model('AnalyticsEvent', eventSchema);
+
+async function trackEvent(userId, username, eventType, meta = {}) {
+  try {
+    await AnalyticsEvent.create({
+      userId: userId ? String(userId) : null,
+      username: username || '',
+      eventType,
+      meta
+    });
+  } catch (err) {
+    console.error('Analytics track error:', err.message);
+  }
+}
 
 
 
@@ -907,6 +929,45 @@ app.post('/webhook', async (req, res) => {
     await sendTgMessage(chatId, rpt);
     return res.sendStatus(200);
   }
+if (text.startsWith('/user') && String(chatId) === String(ADMIN_ID)) {
+  const targetId = text.trim().split(/\s+/)[1];
+  if (!targetId) {
+    await sendTgMessage(chatId, '⚠️ አጠቃቀም: `/user USER_ID`\nምሳሌ: `/user 9032997777`');
+    return res.sendStatus(200);
+  }
+
+  const uw = await Wallet.findOne({ userId: String(targetId) });
+  if (!uw) {
+    await sendTgMessage(chatId, `⚠️ ተጫዋች \`${targetId}\` አልተገኘም።`);
+    return res.sendStatus(200);
+  }
+
+  let tgName = 'አልታወቀም';
+  try {
+    const r = await fetch('https://api.telegram.org/bot' + process.env.BOT_TOKEN + '/getChat?chat_id=' + targetId);
+    const d = await r.json();
+    if (d.ok && d.result) {
+      tgName = [d.result.first_name, d.result.last_name].filter(Boolean).join(' ') +
+        (d.result.username ? ` (@${d.result.username})` : '');
+    }
+  } catch (e) {}
+
+  const txs = await UsedTx.find({ userId: String(targetId) }).sort({ createdAt: -1 });
+  const invitedCount = await Wallet.countDocuments({ referredBy: String(targetId) });
+  const txList = txs.length > 0 ? txs.map((t) => `\`${t.txId}\``).join(', ') : 'ምንም የለም';
+
+  await sendTgMessage(
+    chatId,
+    `🔍 *የተጫዋች መረጃ (/user)*\n\n` +
+    `👤 ስም: *${tgName}*\n` +
+    `🆔 ID: \`${targetId}\`\n` +
+    `💰 ቀሪ ዋሌት: *${uw.balance} ብር*\n` +
+    `💳 ዲፖዚት አድርጓል?: *${uw.hasDeposited ? 'አዎ ✅' : 'አይ ❌'}*\n` +
+    `🧾 የገቡ Tx ID (${txs.length}): ${txList}\n` +
+    `👥 የጋበዛቸው ሰዎች: *${invitedCount}*`
+  );
+  return res.sendStatus(200);
+}
 
     if (text === '/users' && chatId === ADMIN_ID) {
     const topUsers = await Wallet.find({ userId: { $not: /^bot_/, $ne: 'SYSTEM_SLEEP' } }).sort({ balance: -1 }).limit(20);
