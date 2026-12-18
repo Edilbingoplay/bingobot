@@ -264,33 +264,42 @@ async function startCentralGame() {
   room.winners = [];
   room.pool = Array.from({ length: 75 }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
 }
-
-
 let tickCount = 0;
 setInterval(async () => {
   tickCount++;
-    if (room.phase === 'LOBBY') {
+  if (room.phase === 'LOBBY') {
     const realPlayers = Array.from(room.lockedCartelas.values()).filter(v => !String(v.userId).startsWith('bot_')).length;
-    if (true) {
 
+    if (!room.maxBotCards) {
+      room.maxBotCards = Math.floor(Math.random() * 17) + 12;
+    }
+
+    if (realPlayers > 0) {
       room.timer--;
-      if ((room.lockedCartelas.size - realPlayers) < 60 && Math.random() < 0.85) {
+      const currentBotCards = room.lockedCartelas.size - realPlayers;
 
-              const bName = BOT_NAMES.at(Math.floor(Math.random() * BOT_NAMES.length));
-          const cardsToTake = Math.random() < 0.6 ? 2 : 1;
-          for (let c = 0; c < cardsToTake; c++) {
-            const cid = Math.floor(Math.random() * 350) + 1;
-            if (!room.lockedCartelas.has(cid)) {
-              room.lockedCartelas.set(cid, { userId: 'bot_' + bName, userName: bName, isBot: true });
-            }
+      if (currentBotCards < room.maxBotCards && Math.random() < 0.30) {
+        const bName = BOT_NAMES.at(Math.floor(Math.random() * BOT_NAMES.length));
+        const cardsToTake = Math.random() < 0.25 ? 2 : 1;
+
+        for (let c = 0; c < cardsToTake; c++) {
+          const cid = Math.floor(Math.random() * 350) + 1;
+          if (!room.lockedCartelas.has(cid)) {
+            room.lockedCartelas.set(cid, { userId: 'bot_' + bName, userName: bName, isBot: true });
           }
-    
+        }
       }
-      if (room.timer <= 0) await startCentralGame();
+
+      if (room.timer <= 0) {
+        room.maxBotCards = null;
+        await startCentralGame();
+      }
     } else {
       if (room.lockedCartelas.size > 0) room.lockedCartelas.clear();
+      room.maxBotCards = null;
       room.timer = 25;
     }
+
   } else if (room.phase === 'PLAYING') {
     if (tickCount % 3 === 0) {
       if (room.pool.length > 0 && !room.winner) {
