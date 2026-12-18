@@ -270,16 +270,16 @@ setInterval(async () => {
   if (room.phase === 'LOBBY') {
     const realPlayers = Array.from(room.lockedCartelas.values()).filter(v => !String(v.userId).startsWith('bot_')).length;
 
-    if (!room.maxBotCards) {
-      room.maxBotCards = Math.floor(Math.random() * 17) + 12;
+      if (!room.maxBotCards) {
+      room.maxBotCards = Math.floor(Math.random() * 21) + 25;
     }
 
-        if (true) {
-
+    if (true) {
       room.timer--;
       const currentBotCards = room.lockedCartelas.size - realPlayers;
 
-      if (currentBotCards < room.maxBotCards && Math.random() < 0.30) {
+      if (currentBotCards < room.maxBotCards && Math.random() < 0.55) {
+
         const bName = BOT_NAMES.at(Math.floor(Math.random() * BOT_NAMES.length));
         const cardsToTake = Math.random() < 0.25 ? 2 : 1;
 
