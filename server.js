@@ -627,7 +627,12 @@ app.post('/webhook', async (req, res) => {
               const preBal = targetWallet.balance - amt;
       const reqDep = preBal <= 300 ? 50 : preBal <= 500 ? 100 : preBal <= 700 ? 200 : 300;
       if (amt >= reqDep) targetWallet.hasDeposited = true;
-            const depBonus = amt >= 500 ? 200 : (amt >= 300 ? 100 : 0);
+            const bonusDoc = await Wallet.findOne({ userId: 'DEPOSIT_BONUS_PCT' }).catch(() => null);
+        const activePct = bonusDoc ? Number(bonusDoc.balance || 0) : 0;
+        const pctBonus = activePct > 0 ? Math.floor((amt * activePct) / 100) : 0;
+        const defaultBonus = amt >= 500 ? 200 : (amt >= 300 ? 100 : 0);
+        const depBonus = pctBonus > 0 ? pctBonus : defaultBonus;
+
             if (depBonus > 0) targetWallet.balance += depBonus;
 
         let bonusNote = '';
@@ -712,6 +717,56 @@ app.post('/webhook', async (req, res) => {
       await sendTgMessage(chatId, '✅ *ቦቱ ተከፍቷል (Sleep Mode OFF)*\n\nተጫዋቾች አሁን መጠቀም ይችላሉ!');
       return res.sendStatus(200);
     }
+      // 1. ብሮድካስት መላኪያ (/broadcast መልእክት)
+    if (text.startsWith('/broadcast ') && String(chatId) === String(ADMIN_ID)) {
+      const bcMsg = text.replace('/broadcast ', '').trim();
+      const allUsers = await Wallet.find({ userId: { $nin: ['SYSTEM_SLEEP', '999999999', 'DEPOSIT_BONUS_PCT'] } });
+      await sendTgMessage(chatId, `⏳ ለ ${allUsers.length} ተጫዋቾች መልእክት መላክ ተጀምሯል...`);
+      let sentCount = 0;
+      for (const u of allUsers) {
+        if (!isNaN(Number(u.userId))) {
+          await sendTgMessage(u.userId, bcMsg);
+          sentCount++;
+          await new Promise(r => setTimeout(r, 60));
+        }
+      }
+      await sendTgMessage(chatId, `✅ ብሮድካስት ተጠናቋል! ለ *${sentCount}* ተጫዋቾች ደርሷል።`);
+      return res.sendStatus(200);
+    }
+
+    // 2. በሆነ ቀን ለሁሉም ልዩ ቦነስ መስጠት (/giftall 20)
+    if (text.startsWith('/giftall ') && String(chatId) === String(ADMIN_ID)) {
+      const giftAmt = Number(text.split(' ')[1]) || 0;
+      if (giftAmt > 0) {
+        const allUsers = await Wallet.find({ userId: { $nin: ['SYSTEM_SLEEP', '999999999', 'DEPOSIT_BONUS_PCT'] } });
+        let giftedCount = 0;
+        for (const u of allUsers) {
+          if (!isNaN(Number(u.userId))) {
+            u.balance += giftAmt;
+            await u.save();
+            await sendTgMessage(u.userId, `🎁 *ልዩ የቀን ቦነስ!* 🎁\n\nዛሬ ከ Edil Bingos *${giftAmt} ብር* ልዩ ስጦታ ተበርክቶልዎታል!\n💰 አዲስ ቀሪ ሒሳብ: *${u.balance} ብር*`);
+            giftedCount++;
+            await new Promise(r => setTimeout(r, 60));
+          }
+        }
+        await sendTgMessage(chatId, `✅ ለ *${giftedCount}* ተጫዋቾች የ *${giftAmt} ብር* ልዩ ቦነስ ተሰጥቷል!`);
+      }
+      return res.sendStatus(200);
+    }
+
+    // 3. በሆነ ቀን የዲፖዚት ቦነስ መክፈትና መዝጋት (/depbonus 50 ወይም /depbonus 0)
+    if (text.startsWith('/depbonus ') && String(chatId) === String(ADMIN_ID)) {
+      const pct = Number(text.split(' ')[1]) || 0;
+      await Wallet.updateOne({ userId: 'DEPOSIT_BONUS_PCT' }, { $set: { balance: pct } }, { upsert: true });
+      if (pct > 0) {
+        await sendTgMessage(chatId, `🔥 *የዲፖዚት ቦነስ ተከፍቷል!*\n\nከአሁን ጀምሮ ገንዘብ ለሚያስገቡ ተጫዋቾች *${pct}% ተጨማሪ ቦነስ* ይሰጣቸዋል። ለመዝጋት \`/depbonus 0\` ይላኩ።`);
+      } else {
+        await sendTgMessage(chatId, `🛑 *ልዩ የዲፖዚት ቦነስ ተዘግቷል!* ወደ መደበኛው ተመልሷል።`);
+      }
+      return res.sendStatus(200);
+    }
+
+
     if (String(chatId) !== String(ADMIN_ID)) {
       const sleepDoc = await Wallet.findOne({ userId: 999999999 });
       if (sleepDoc && sleepDoc.userName === 'ON') {
