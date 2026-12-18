@@ -274,7 +274,8 @@ setInterval(async () => {
       room.maxBotCards = Math.floor(Math.random() * 17) + 12;
     }
 
-    if (realPlayers > 0) {
+        if (true) {
+
       room.timer--;
       const currentBotCards = room.lockedCartelas.size - realPlayers;
 
